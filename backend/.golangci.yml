@@ -1,0 +1,34 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - noctx
+    - unconvert
+  settings:
+    gosec:
+      excludes:
+        - G104 # sudah dicakup errcheck
+  exclusions:
+    generated: lax
+    paths:
+      - internal/db/sqlcdb
+    rules:
+      # Test boleh memakai pola yang longgar (string SQL dinamis untuk schema sementara, dll.).
+      - path: _test\.go
+        linters: [gosec, noctx]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - mathsmp/backend

@@ -1,0 +1,104 @@
+// Package server merakit router HTTP aplikasi.
+package server
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"mathsmp/backend/internal/httpx"
+)
+
+// Pinger adalah dependensi yang bisa dicek kesiapannya (DB pool, object storage).
+type Pinger interface {
+	Ping(ctx context.Context) error
+}
+
+// Deps adalah dependensi yang dibutuhkan router.
+type Deps struct {
+	Logger         *slog.Logger
+	DB             Pinger
+	Storage        Pinger
+	AllowedOrigins []string
+	TrustedProxies []string
+	// MaxUploadBytes dipakai untuk menghitung batas DrainBody (upload + 1 MiB overhead).
+	MaxUploadBytes int64
+}
+
+// New membuat http.Handler aplikasi.
+//
+// Route saat ini:
+//
+//	GET /healthz  — liveness (tanpa cek dependensi)
+//	GET /readyz   — readiness (cek database & storage)
+//	/api/v1/*     — API aplikasi (diisi pada task berikutnya)
+func New(d Deps) (*gin.Engine, error) {
+	r, err := httpx.NewEngine(httpx.EngineOptions{
+		Logger:         d.Logger,
+		AllowedOrigins: d.AllowedOrigins,
+		TrustedProxies: d.TrustedProxies,
+		DrainLimit:     drainLimit(d.MaxUploadBytes),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	r.GET("/healthz", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+	r.GET("/readyz", readyz(d.Logger, map[string]Pinger{"database": d.DB, "storage": d.Storage}))
+
+	// Grup API v1. Endpoint fitur didaftarkan di sini pada task Fase 1 dst.
+	_ = r.Group("/api/v1")
+
+	return r, nil
+}
+
+func drainLimit(maxUpload int64) int64 {
+	if maxUpload <= 0 {
+		return 0 // pakai default httpx
+	}
+	return maxUpload + 1<<20
+}
+
+// readyz memeriksa semua dependensi secara paralel dengan timeout 2 detik per cek.
+// Detail error hanya dicatat di log, respons hanya berisi "ok"/"error".
+func readyz(log *slog.Logger, checks map[string]Pinger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		results := make(map[string]string, len(checks))
+		var mu sync.Mutex
+		var wg sync.WaitGroup
+		for name, p := range checks {
+			wg.Add(1)
+			go func(name string, p Pinger) {
+				defer wg.Done()
+				ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+				defer cancel()
+				status := "ok"
+				if p == nil {
+					status = "error"
+				} else if err := p.Ping(ctx); err != nil {
+					status = "error"
+					log.Warn("readiness_check_failed", slog.String("check", name), slog.Any("error", err))
+				}
+				mu.Lock()
+				results[name] = status
+				mu.Unlock()
+			}(name, p)
+		}
+		wg.Wait()
+
+		code, overall := http.StatusOK, "ready"
+		for _, s := range results {
+			if s != "ok" {
+				code, overall = http.StatusServiceUnavailable, "not_ready"
+				break
+			}
+		}
+		c.JSON(code, gin.H{"status": overall, "checks": results})
+	}
+}

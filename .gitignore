@@ -1,0 +1,29 @@
+# --- Rahasia & konfigurasi lokal ---
+.env
+.env.*
+!.env.example
+!.env.production.example
+infra/seaweedfs/s3.json
+
+# --- Backend ---
+backend/bin/
+*.test
+coverage.out
+
+# --- Frontend ---
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# --- Umum ---
+backups/
+*.log
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

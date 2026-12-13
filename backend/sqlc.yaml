@@ -1,0 +1,26 @@
+version: "2"
+sql:
+  - engine: postgresql
+    # sqlc membaca file *.up.sql dan mengabaikan *.down.sql (format golang-migrate).
+    schema: migrations
+    queries: queries
+    gen:
+      go:
+        package: sqlcdb
+        out: internal/db/sqlcdb
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type: github.com/google/uuid.NullUUID
+          - db_type: pg_catalog.timestamptz
+            go_type: time.Time
+          - db_type: pg_catalog.timestamptz
+            nullable: true
+            go_type:
+              type: time.Time
+              pointer: true

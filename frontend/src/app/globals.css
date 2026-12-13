@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/*
+ * Token desain MathSMP — "putih-biru" seragam SMP di atas kertas buku berpetak.
+ *   primary  : biru dongker (warna utama, tombol, teks judul)
+ *   paper    : latar putih kertas; grid: garis petak biru muda
+ *   marker   : kuning stabilo — SATU-SATUNYA aksen (menandai jawaban & fokus)
+ *   success/danger/warning: benar / salah / peringatan
+ * Gunakan kelas semantik (bg-primary-600, text-danger, ...) alih-alih warna mentah.
+ */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary-50: #eef3fa;
+  --color-primary-100: #dce6f5;
+  --color-primary-200: #b9cbe8;
+  --color-primary-500: #3a5a93;
+  --color-primary-600: #1f3a68;
+  --color-primary-700: #182e53;
+  --color-primary-800: #12233f;
+
+  --color-paper: #fbfcfe;
+  --color-grid: #e3ebf6;
+  --color-marker: #ffe066;
+  --color-marker-strong: #f5c518;
+
+  --color-success: #1e8e5a;
+  --color-success-50: #e8f6ee;
+  --color-danger: #c8372d;
+  --color-danger-50: #fdecea;
+  --color-warning: #9a6511;
+  --color-warning-50: #fef6e4;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paper font-sans text-slate-900 antialiased;
+  }
+
+  /* Fokus keyboard selalu terlihat: cincin biru dongker + kuning stabilo. */
+  :focus-visible {
+    outline: 3px solid var(--color-marker-strong);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility bg-graph-paper {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}

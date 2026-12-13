@@ -1,0 +1,85 @@
+# Catatan Keputusan (ADR singkat)
+
+Setiap penyimpangan dari `docs/PLAN.md` atau keputusan teknis penting dicatat di sini.
+Format: **Konteks → Keputusan → Konsekuensi**.
+
+## Versi terpasang (setup awal, 13 Desember 2026)
+
+| Komponen | Versi | Sumber |
+|---|---|---|
+| Go (target) | 1.27 (`go 1.27.0` di go.mod) | `backend/go.mod` |
+| gin | v1.12.0 | `backend/go.mod` |
+| pgx | v5.13.0 | `backend/go.mod` |
+| minio-go | v7.4.1 | `backend/go.mod` |
+| go-playground/validator | v10.30.1 | `backend/go.mod` |
+| google/uuid | v1.6.0 | `backend/go.mod` |
+| sqlc (CLI) | v1.31.1 | kode di `internal/db/sqlcdb` di-generate dengan versi ini |
+| Next.js | 16.5.1 | `frontend/package.json` |
+| React | 19.3.1 | `frontend/package.json` |
+| Tailwind CSS | 4.3.3 | `frontend/package.json` |
+| Vitest / Playwright | 5.1.2 / 1.66.0 | `frontend/package.json` |
+| PostgreSQL (image) | `postgres:18.7-alpine` | `infra/docker-compose.yml` |
+| SeaweedFS (image) | `chrislusf/seaweedfs:4.57` | `infra/docker-compose.yml` |
+| Node.js (image) | `node:24-alpine` | `frontend/Dockerfile` |
+
+> Dependensi tidak langsung Go (go.sum) dibuat oleh `make setup` di mesin pengembang.
+
+---
+
+## ADR-001 — Runner migrasi internal, bukan library golang-migrate
+
+- **Konteks:** PLAN T-005 menetapkan golang-migrate (library + driver pgx v5). Modul
+  `golang-migrate/v4` mendaftarkan dependensi semua driver database di `go.mod`-nya sehingga graf
+  modul menjadi sangat besar, padahal kita hanya butuh PostgreSQL dan migrasi berbasis file SQL.
+- **Keputusan:** Membuat runner kecil `backend/internal/migrate` (±250 baris) dengan:
+  format file **sama** (`NNNNNN_nama.up.sql/.down.sql`), tabel status **sama**
+  (`schema_migrations(version bigint, dirty boolean)`), perintah `up/down N/status/force/new` lewat
+  `manage migrate`, advisory lock, dan setiap migrasi berjalan dalam satu transaksi bersama
+  pembaruan status.
+- **Konsekuensi:** Bisa pindah ke golang-migrate kapan saja tanpa migrasi data. Perintah yang tidak
+  boleh berada di dalam transaksi (mis. `CREATE INDEX CONCURRENTLY`) tidak didukung — jika kelak
+  dibutuhkan, jalankan manual atau pindah ke golang-migrate. Runner diuji (up/down/force, rollback
+  saat gagal, penolakan versi DB tak dikenal).
+
+## ADR-002 — Font dari paket npm (`@fontsource-variable/plus-jakarta-sans`)
+
+- **Konteks:** PLAN T-006 menyebut `next/font/google`, yang mengunduh font dari Google Fonts saat
+  `next build`. Build di CI/Docker/jaringan terbatas bisa gagal karenanya.
+- **Keputusan:** Font Plus Jakarta Sans di-bundle dari paket npm dan diimpor di `src/app/layout.tsx`.
+- **Konsekuensi:** Build tidak butuh akses ke Google Fonts; tampilan sama.
+
+## ADR-003 — Cache Components Next.js 16.5 tetap aktif
+
+- **Konteks:** `create-next-app` Next.js 16.5.1 mengaktifkan `cacheComponents` dan
+  `partialPrefetching` secara default.
+- **Keputusan:** Dipertahankan (arah resmi Next.js; akan menjadi default di major berikutnya).
+- **Konsekuensi:** Komponen yang membaca `cookies()`, `headers()`, atau data per-request **wajib**
+  berada di dalam `<Suspense>` (jika tidak, build gagal). Relevan untuk T-106 (route guard &
+  `getCurrentUser`). Panduan: `frontend/node_modules/next/dist/docs/app/guides/authentication-with-cache-components.md`.
+  Route guard tetap memakai `src/proxy.ts` (pengganti `middleware.ts` di Next.js 16).
+
+## ADR-004 — Middleware `DrainBody` di backend
+
+- **Konteks:** Saat diuji lewat rewrite Next.js, upload 4 MB ke endpoint yang menolak lebih awal
+  (mis. 404/403) menghasilkan **500** di browser: Go menutup koneksi sebelum body selesai dibaca,
+  proxy Next.js gagal menulis (EPIPE).
+- **Keputusan:** Middleware `httpx.DrainBody` membuang sisa body (maks `MAX_UPLOAD_BYTES` + 1 MiB)
+  setelah handler selesai.
+- **Konsekuensi:** Status error asli (401/403/404/413) sampai ke klien. Diverifikasi: upload
+  0,1/4/5,9 MB lewat proxy → status yang benar.
+
+## ADR-005 — Profile Docker Compose `app` dan Dockerfile disediakan sejak Fase 0
+
+- **Konteks:** PLAN menjadwalkan Dockerfile di T-703. Pengguna membutuhkan cara menjalankan seluruh
+  stack tanpa memasang Go/Node.
+- **Keputusan:** `infra/docker-compose.yml` punya profile `app` (migrate, backend, frontend) dengan
+  Dockerfile multi-stage (backend: distroless nonroot; frontend: Next.js standalone, user `node`).
+  Mode default (`make infra-up`) tetap hanya PostgreSQL + SeaweedFS.
+- **Konsekuensi:** T-703 tinggal menambahkan Caddy, compose produksi, dan pengetatan kredensial.
+  Healthcheck backend memakai `manage healthcheck` karena image distroless tidak punya curl/wget.
+
+## ADR-006 — Halaman awal menampilkan status sistem
+
+- **Konteks:** Butuh cara cepat memastikan seluruh stack terhubung.
+- **Keputusan:** Halaman `/` sementara menampilkan hasil `GET /readyz` (di dalam `<Suspense>`).
+- **Konsekuensi:** Diganti landing page sebenarnya di T-104.

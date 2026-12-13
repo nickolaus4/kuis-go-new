@@ -1,0 +1,124 @@
+# Docker Compose untuk development MathSMP.
+#
+# Mode 1 — hanya infrastruktur (disarankan untuk coding, ada hot reload):
+#   make infra-up            → postgres + seaweedfs
+#   make dev-backend / make dev-frontend dijalankan di host
+#
+# Mode 2 — semua di Docker (tanpa perlu Go/Node di host):
+#   make up                  → postgres + seaweedfs + migrate + backend + frontend (profile "app")
+#
+# Selalu jalankan lewat Makefile, atau dari root repo:
+#   docker compose --env-file .env -f infra/docker-compose.yml [--profile app] up -d
+name: mathsmp
+
+services:
+  # ---------------------------------------------------------------- infra --
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER wajib diisi di .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB wajib diisi di .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18+: volume dipasang di /var/lib/postgresql (bukan .../data).
+      - pg_data:/var/lib/postgresql
+      # Hanya dijalankan saat volume masih kosong (inisialisasi pertama).
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57
+    restart: unless-stopped
+    # Satu proses: master + volume + filer + S3 gateway (port 8333).
+    command: >-
+      server -dir=/data -ip.bind=0.0.0.0
+      -master.volumeSizeLimitMB=1024
+      -s3 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      # Hanya S3 yang dibuka ke host (dan hanya di 127.0.0.1). Master/filer tetap internal.
+      - "127.0.0.1:${S3_PORT:-8333}:8333"
+    volumes:
+      - seaweed_data:/data
+      # Dibuat oleh `make infra-init` dari S3_ACCESS_KEY/S3_SECRET_KEY di .env.
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9333/cluster/status"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  # ------------------------------------------------- aplikasi (profile app) --
+  migrate:
+    profiles: ["app"]
+    build: ../backend
+    image: mathsmp-backend:dev
+    entrypoint: ["/app/manage", "migrate", "up"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  backend:
+    profiles: ["app"]
+    build: ../backend
+    image: mathsmp-backend:dev
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      HTTP_ADDR: ":8080"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      S3_ENDPOINT: seaweedfs:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY wajib diisi di .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY wajib diisi di .env}
+      S3_BUCKET: ${S3_BUCKET:-mathsmp-media}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_USE_SSL: "false"
+      SESSION_TTL: ${SESSION_TTL:-168h}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      # Request datang dari container frontend (Next.js proxy) di jaringan Docker.
+      TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-5242880}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    profiles: ["app"]
+    build:
+      context: ../frontend
+      args:
+        BACKEND_INTERNAL_URL: http://backend:8080
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-MathSMP}
+    image: mathsmp-frontend:dev
+    restart: unless-stopped
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8080
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pg_data:
+  seaweed_data:

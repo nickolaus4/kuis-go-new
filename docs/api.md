@@ -1,0 +1,68 @@
+# Kontrak API MathSMP
+
+Dokumen ini wajib diperbarui setiap kali endpoint ditambah atau diubah (lihat `docs/PLAN.md` §7).
+
+## Konvensi
+
+- Base path: `/api/v1`. Browser memanggil lewat origin frontend (`http://localhost:3000/api/v1/...`),
+  Next.js meneruskannya ke Go API.
+- JSON `snake_case`. ID berupa UUID string. Waktu RFC 3339 UTC.
+- Sukses: `{"data": ...}`. List berhalaman: `{"data": [...], "meta": {"page": 1, "page_size": 20, "total": 134}}`
+  dengan query `?page=1&page_size=20` (maks 100).
+- Error (selalu JSON, termasuk 404/405/500):
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Data yang dikirim tidak valid.",
+    "details": [{ "field": "email", "message": "format email tidak valid" }]
+  },
+  "request_id": "0b9c2f0e-..."
+}
+```
+
+- Setiap respons membawa header `X-Request-ID` (sama dengan `request_id`). Header `X-Request-ID`
+  dari klien dipakai ulang jika formatnya aman (`[A-Za-z0-9._-]{8,64}`).
+- Body JSON maksimal 1 MiB; field tak dikenal ditolak (400); data setelah objek JSON pertama ditolak (400).
+- Request POST/PUT/PATCH/DELETE dengan header `Origin` di luar `ALLOWED_ORIGINS` → 403 `FORBIDDEN_ORIGIN`.
+- Header keamanan di semua respons: `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`.
+
+## Kode error
+
+| Kode | HTTP | Kapan |
+|---|---|---|
+| `BAD_REQUEST` | 400 | JSON rusak / kosong / field tak dikenal / tipe salah |
+| `UNAUTHENTICATED` | 401 | Belum login / sesi tidak valid |
+| `INVALID_CREDENTIALS` | 401 | Email atau password salah |
+| `FORBIDDEN` | 403 | Peran tidak berhak |
+| `FORBIDDEN_ORIGIN` | 403 | Header `Origin` tidak diizinkan |
+| `NOT_ADMIN` | 403 | Login portal admin dengan akun non-admin |
+| `ACCOUNT_DISABLED` | 403 | Akun dinonaktifkan |
+| `PREMIUM_REQUIRED` | 403 | Bab premium (Fase 6) |
+| `NOT_FOUND` | 404 | Resource/endpoint tidak ada |
+| `METHOD_NOT_ALLOWED` | 405 | Metode HTTP salah |
+| `EMAIL_TAKEN` | 409 | Email sudah terdaftar |
+| `NO_QUESTIONS_AVAILABLE` | 409 | Tidak ada soal terbit untuk kriteria latihan |
+| `ATTEMPT_ALREADY_SUBMITTED` | 409 | Ubah jawaban setelah dikumpulkan |
+| `ATTEMPT_EXPIRED` | 409 | Simpan jawaban setelah waktu habis |
+| `ATTEMPT_NOT_SUBMITTED` | 409 | Minta pembahasan sebelum dikumpulkan |
+| `OPTION_IN_USE` | 409 | Hapus opsi yang pernah dipilih siswa |
+| `PAYLOAD_TOO_LARGE` | 413 | Body/berkas melebihi batas |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Berkas bukan PNG/JPEG/WEBP |
+| `VALIDATION_ERROR` | 422 | Validasi field gagal (lihat `details`) |
+| `PUBLISH_REQUIREMENTS_NOT_MET` | 422 | Syarat terbit belum terpenuhi |
+| `RATE_LIMITED` | 429 | Terlalu banyak request |
+| `INTERNAL_ERROR` | 500 | Error tak terduga (detail hanya di log) |
+| `SERVICE_UNAVAILABLE` | 503 | Dependensi mati |
+
+## Endpoint
+
+| Method | Path | Akses | Task | Keterangan |
+|---|---|---|---|---|
+| GET | `/healthz` | publik | T-003 | Liveness. `200 {"status":"ok"}` |
+| GET | `/readyz` | publik | T-003 | Readiness. `200 {"status":"ready","checks":{"database":"ok","storage":"ok"}}` atau `503` dengan `status:"not_ready"` dan check bernilai `"error"` (detail hanya di log) |
+
+> Endpoint `/healthz` dan `/readyz` berada di luar `/api/v1` dan tidak diteruskan oleh proxy Next.js.
+> Endpoint fitur ditambahkan mulai T-102 (lihat `docs/PLAN.md` Lampiran B).
