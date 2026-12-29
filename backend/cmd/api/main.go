@@ -14,6 +14,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/config"
 	"mathsmp/backend/internal/db"
 	"mathsmp/backend/internal/logx"
@@ -25,6 +26,24 @@ func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "fatal:", err)
 		os.Exit(1)
+	}
+}
+
+// cleanupSessions menghapus sesi kedaluwarsa saat start lalu tiap jam.
+func cleanupSessions(ctx context.Context, log *slog.Logger, svc *auth.Service) {
+	ticker := time.NewTicker(time.Hour)
+	defer ticker.Stop()
+	for {
+		if n, err := svc.DeleteExpiredSessions(ctx); err != nil {
+			log.Warn("session_cleanup_failed", slog.Any("error", err))
+		} else if n > 0 {
+			log.Info("expired sessions deleted", slog.Int64("count", n))
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
 	}
 }
 
@@ -72,8 +91,13 @@ func run() error {
 	}
 	log.Info("bucket ready", slog.String("bucket", cfg.S3.Bucket))
 
+	// --- Auth ---
+	authSvc := auth.NewService(pool, cfg.SessionTTL)
+	go cleanupSessions(ctx, log, authSvc)
+
 	// --- HTTP ---
 	handler, err := server.New(server.Deps{
+		Auth:           auth.NewHandler(authSvc, cfg.CookieSecure, cfg.AuthRateLimitPerMinute),
 		Logger:         log,
 		DB:             pool,
 		Storage:        store,

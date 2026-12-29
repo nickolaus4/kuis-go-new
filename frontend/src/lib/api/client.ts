@@ -40,7 +40,16 @@ export async function apiFetch<T>(path: string, opts: ApiFetchOptions = {}): Pro
     });
   }
 
-  if (!res.ok) throw await errorFromResponse(res);
+  if (!res.ok) {
+    const err = await errorFromResponse(res);
+    // Sesi dicabut saat halaman terbuka → ke halaman login, kembali ke sini setelahnya.
+    if (err.code === "UNAUTHENTICATED" && !path.startsWith("/auth/")) {
+      const { pathname, search } = window.location;
+      const login = pathname.startsWith("/admin") ? "/admin/masuk" : "/masuk";
+      window.location.assign(`${login}?next=${encodeURIComponent(pathname + search)}`);
+    }
+    throw err;
+  }
   if (res.status === 204) return undefined as T;
   const json = (await res.json()) as DataEnvelope<T>;
   return json.data;

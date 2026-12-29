@@ -34,7 +34,11 @@ const usage = `Pemakaian:
   manage migrate status
   manage migrate force V
   manage migrate new NAMA [-dir migrations]
+  manage migrate export [-from V] [-down]
   manage healthcheck [URL]
+  manage admin create --name "..." --email ...
+  manage admin reset-password --email ...
+  manage admin list
 
 Flag global untuk migrate:
   -database URL   override DATABASE_URL`
@@ -54,6 +58,8 @@ func run(args []string) error {
 	switch args[0] {
 	case "migrate":
 		return runMigrate(args[1:])
+	case "admin":
+		return runAdmin(args[1:])
 	case "healthcheck":
 		return runHealthcheck(args[1:])
 	case "help", "-h", "--help":
@@ -69,6 +75,14 @@ func runMigrate(args []string) error {
 	fs := flag.NewFlagSet("migrate", flag.ContinueOnError)
 	dsn := fs.String("database", os.Getenv("DATABASE_URL"), "URL database (default dari DATABASE_URL)")
 	dir := fs.String("dir", "migrations", "direktori file migrasi (khusus `migrate new`)")
+	from := fs.Int64("from", 0, "versi awal (khusus `migrate export`)")
+	down := fs.Bool("down", false, "SQL rollback penuh (khusus `migrate export`)")
+	// -down tidak bernilai; jadikan -down=true agar reorderFlags tidak memakan argumen berikutnya.
+	for i, a := range args {
+		if a == "-down" {
+			args[i] = "-down=true"
+		}
+	}
 	if err := fs.Parse(reorderFlags(args)); err != nil {
 		return err
 	}
@@ -82,6 +96,19 @@ func runMigrate(args []string) error {
 			return errors.New("pemakaian: manage migrate new NAMA (huruf kecil, angka, underscore)")
 		}
 		return newMigration(*dir, rest[1])
+	}
+
+	if rest[0] == "export" { // tidak butuh database
+		ms, err := migrate.Load(migrations.FS)
+		if err != nil {
+			return err
+		}
+		sql, err := migrate.Export(ms, *from, *down)
+		if err != nil {
+			return err
+		}
+		fmt.Print(sql)
+		return nil
 	}
 
 	if *dsn == "" {
@@ -203,11 +230,11 @@ func runHealthcheck(args []string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil) //nolint:gosec // URL dari operator CLI
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := http.DefaultClient.Do(req) //nolint:gosec // URL dari operator CLI
 	if err != nil {
 		return err
 	}

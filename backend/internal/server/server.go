@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/httpx"
 )
 
@@ -27,6 +28,8 @@ type Deps struct {
 	TrustedProxies []string
 	// MaxUploadBytes dipakai untuk menghitung batas DrainBody (upload + 1 MiB overhead).
 	MaxUploadBytes int64
+	// Auth boleh nil (test health check).
+	Auth *auth.Handler
 }
 
 // New membuat http.Handler aplikasi.
@@ -52,8 +55,11 @@ func New(d Deps) (*gin.Engine, error) {
 	})
 	r.GET("/readyz", readyz(d.Logger, map[string]Pinger{"database": d.DB, "storage": d.Storage}))
 
-	// Grup API v1. Endpoint fitur didaftarkan di sini pada task Fase 1 dst.
-	_ = r.Group("/api/v1")
+	// Grup API v1. Endpoint fitur didaftarkan di sini.
+	api := r.Group("/api/v1")
+	if d.Auth != nil {
+		d.Auth.Register(api)
+	}
 
 	return r, nil
 }

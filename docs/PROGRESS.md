@@ -60,3 +60,43 @@ mengunduh modul Go dari `proxy.golang.org`. Karena itu:
 **Catatan**
 
 - Test integrasi dijalankan pada PostgreSQL 16 (SQL yang dipakai kompatibel dengan 18).
+
+---
+
+## 2026-12-29 · T-101 s.d. T-106 · Pemulihan kode Fase 1
+
+**Perubahan**
+
+- Kode berikut tidak ada di repo dan ditulis ulang dari PLAN: migrasi `000002`, query users/sessions,
+  `internal/auth`, `manage admin`, `manage migrate export`, `frontend/src/lib/{auth,validation,cn.ts,format.ts}`.
+  Halaman & komponen UI Fase 1 sudah ada sebelumnya.
+- `sqlc.yaml`: override `timestamptz` diperbaiki (sebelumnya tidak berlaku).
+- `apiFetch`: 401 `UNAUTHENTICATED` di luar `/auth/*` → halaman login dengan `next`.
+- `.env` & `infra/seaweedfs/s3.json` lokal dibuat (tidak di-commit).
+
+**Test (Windows, tanpa make; Go 1.27.0, Node 24.18.0, PostgreSQL 18.7, SeaweedFS 4.57)**
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `go vet`, `go test -p 1 ./...` (tanpa `-race`) | ✓ |
+| `golangci-lint` (image `latest`) | ✓ 0 issues (setelah `nolint` gosec di `healthcheck`) |
+| `pnpm typecheck`, `lint` (0 error, 1 warning disengaja), `test` (20), `build` | ✓ |
+| `/readyz` database & storage `ok` (SeaweedFS asli) | ✓ |
+| Smoke: guard 307 + `next`, `/dev/ui` 404, register 201 lewat proxy, `/belajar` tampil nama, konten admin tidak bocor, `admin create/list` | ✓ |
+
+## 2026-12-29 · T-201 · Tabel `grades` & `chapters`
+
+**Perubahan** — migrasi `000003_grades_chapters`, `queries/chapters.sql`, kode sqlc,
+`database/{schema,rollback}.sql`, `database/upgrade/000002_ke_000003.sql`.
+
+**Test** — migrasi `up → down (3) → up` ✓; `grades` = 7, 8, 9 ✓; FK kelas 10, check video ID,
+`grade_level=6`, trigger `updated_at` diuji di `internal/auth/auth_test.go` (`TestSchemaConstraints`).
+
+**Belum diverifikasi**
+
+- [ ] `make check` utuh & `go test -race` (make/CGO tidak ada di mesin ini).
+- [ ] `make up` (profile `app`), `make e2e`, data tetap ada setelah `infra-down/up`.
+- [ ] Skenario Playwright T-105/T-106 (login salah, logout + tombol Back, submit ganda, mobile 360 px).
+- [ ] CLI `admin reset-password` dan prompt password interaktif (logika reset sudah diuji di Go).
+- [ ] File `database/*.sql` hasil export belum dijalankan dengan `psql`.
+- [ ] Commit (ditangani pemilik repo).

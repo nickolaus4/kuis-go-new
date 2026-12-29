@@ -63,6 +63,15 @@ Dokumen ini wajib diperbarui setiap kali endpoint ditambah atau diubah (lihat `d
 |---|---|---|---|---|
 | GET | `/healthz` | publik | T-003 | Liveness. `200 {"status":"ok"}` |
 | GET | `/readyz` | publik | T-003 | Readiness. `200 {"status":"ready","checks":{"database":"ok","storage":"ok"}}` atau `503` dengan `status:"not_ready"` dan check bernilai `"error"` (detail hanya di log) |
+| POST | `/api/v1/auth/register` | publik | T-102 | `{name,email,password,grade_level,guardian_consent}` → `201 {data:{user}}` + cookie; `409 EMAIL_TAKEN`, `422` |
+| POST | `/api/v1/auth/login` | publik | T-102 | `{email,password,portal?}` → `200 {data:{user}}` + cookie; `401 INVALID_CREDENTIALS`, `403 ACCOUNT_DISABLED`/`NOT_ADMIN` |
+| POST | `/api/v1/auth/logout` | publik | T-102 | `204` (idempoten), hapus sesi & cookie |
+| GET | `/api/v1/auth/me` | login | T-102 | `200 {data:{user}}` atau `401` |
+| GET | `/api/v1/admin/ping` | admin | T-102 | `200 {data:{ok:true}}`; anonim `401`, siswa `403` |
+
+- `user`: `{id, name, email, role, grade_level, created_at}`.
+- Cookie `msmp_session`: `HttpOnly; Path=/; SameSite=Lax`, `Secure` jika `COOKIE_SECURE=true`.
+- Rate limit: register+login `AUTH_RATE_LIMIT_PER_MINUTE` per IP (default 10); login gagal 5 per 15 menit
+  per email. Keduanya `429 RATE_LIMITED` + `Retry-After`.
 
 > Endpoint `/healthz` dan `/readyz` berada di luar `/api/v1` dan tidak diteruskan oleh proxy Next.js.
-> Endpoint fitur ditambahkan mulai T-102 (lihat `docs/PLAN.md` Lampiran B).

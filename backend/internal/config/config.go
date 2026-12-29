@@ -40,6 +40,8 @@ type Config struct {
 	AllowedOrigins []string
 	TrustedProxies []string
 	MaxUploadBytes int64
+	// AuthRateLimitPerMinute: batas login+register per IP per menit.
+	AuthRateLimitPerMinute int
 }
 
 // IsProduction bernilai true jika APP_ENV=production.
@@ -116,6 +118,10 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if cfg.MaxUploadBytes, err = strconv.ParseInt(get("MAX_UPLOAD_BYTES", "5242880"), 10, 64); err != nil || cfg.MaxUploadBytes <= 0 {
 		errs = append(errs, errors.New("MAX_UPLOAD_BYTES harus bilangan bulat positif"))
+	}
+
+	if cfg.AuthRateLimitPerMinute, err = strconv.Atoi(get("AUTH_RATE_LIMIT_PER_MINUTE", "10")); err != nil || cfg.AuthRateLimitPerMinute <= 0 {
+		errs = append(errs, errors.New("AUTH_RATE_LIMIT_PER_MINUTE harus bilangan bulat positif"))
 	}
 
 	cfg.AllowedOrigins = splitList(get("ALLOWED_ORIGINS", "http://localhost:3000"))

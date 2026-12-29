@@ -3,3 +3,55 @@
 //   sqlc v1.31.1
 
 package sqlcdb
+
+import (
+	"net/netip"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type Chapter struct {
+	ID             uuid.UUID
+	GradeID        int16
+	Title          string
+	SortOrder      int32
+	SummaryMd      string
+	YoutubeVideoID *string
+	IsPublished    bool
+	ArchivedAt     *time.Time
+	CreatedBy      uuid.NullUUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type Grade struct {
+	ID        int16
+	Name      string
+	SortOrder int16
+}
+
+type Session struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	TokenHash  []byte
+	ExpiresAt  time.Time
+	CreatedAt  time.Time
+	LastSeenAt time.Time
+	UserAgent  *string
+	IpAddress  *netip.Addr
+}
+
+type User struct {
+	ID                uuid.UUID
+	Name              string
+	Email             string
+	PasswordHash      string
+	Role              string
+	GradeLevel        *int16
+	IsActive          bool
+	GuardianConsentAt *time.Time
+	LastLoginAt       *time.Time
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
