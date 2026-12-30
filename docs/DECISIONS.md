@@ -99,3 +99,10 @@ Format: **Konteks → Keputusan → Konsekuensi**.
 - **Konteks:** Panel admin sangat interaktif (filter, urutan, pratinjau).
 - **Keputusan:** (1) Data panel admin diambil di Client Component lewat `apiFetch`, menyimpang dari PLAN 4.7 (fetch awal di Server Component); gerbang peran tetap di layout server. (2) `katex` dipin 0.16 sesuai PLAN 3. (3) Playwright `workers: 1` karena semua spec berbagi satu database. (4) `src/app/page.tsx` dihapus agar landing page tampil (lanjutan ADR-006).
 - **Konsekuensi:** Halaman admin menampilkan spinner saat memuat.
+
+
+## ADR-010 - T-403 dikerjakan sebelum T-302 selesai
+
+- **Konteks:** PLAN 7.1 melarang mulai sebelum dependensi selesai; T-302 menunggu cek manual pemutaran video.
+- **Keputusan:** Atas persetujuan pemilik, cek tersebut ditunda dan T-403 dikerjakan.
+- **Konsekuensi:** T-302 tetap belum dicentang sampai pemutaran video asli diverifikasi.

@@ -444,9 +444,9 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 | [x] T-304 | UI | Panel admin: bank soal, form soal, unggah gambar | T-206, T-207, T-303 |
 | [x] T-305 | UI | Live preview soal/materi + toolbar rumus | T-304 |
 | **Fase 4: Katalog Siswa** | | | |
-| [ ] T-401 | Backend | Endpoint katalog kelas, bab & materi | T-102, T-206, T-207 |
-| [ ] T-402 | UI | Pemilihan kelas & bab | T-106, T-401 |
-| [ ] T-403 | UI | Halaman bab: ringkasan konsep & video singkat | T-301, T-302, T-402 |
+| [x] T-401 | Backend | Endpoint katalog kelas, bab & materi | T-102, T-206, T-207 |
+| [x] T-402 | UI | Pemilihan kelas & bab | T-106, T-401 |
+| [x] T-403 | UI | Halaman bab: ringkasan konsep & video singkat | T-301, T-302, T-402 |
 | **Fase 5: Latihan, Penilaian & Progres** | | | |
 | [ ] T-501 | DB | Tabel `quiz_attempts`, `attempt_answers`, `user_chapter_progress` | T-202 |
 | [ ] T-502 | Backend | Sesi latihan: mulai, ambil, simpan jawaban | T-401, T-501 |
@@ -1287,7 +1287,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ## FASE 4 — KATALOG SISWA
 
-### [ ] T-401 · Backend · Endpoint katalog kelas, bab & materi
+### [x] T-401 · Backend · Endpoint katalog kelas, bab & materi
 
 **Dependensi:** T-102, T-206, T-207  ·  **Asal:** item diskusi **#12**
 
@@ -1315,7 +1315,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-402 · UI · Pemilihan kelas & bab
+### [x] T-402 · UI · Pemilihan kelas & bab
 
 **Dependensi:** T-106, T-401  ·  **Asal:** item diskusi **#13**
 
@@ -1337,7 +1337,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-403 · UI · Halaman bab: ringkasan konsep & video singkat
+### [x] T-403 · UI · Halaman bab: ringkasan konsep & video singkat
 
 **Dependensi:** T-301, T-302, T-402  ·  **Asal:** item diskusi **#14**
 

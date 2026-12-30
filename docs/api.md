@@ -82,6 +82,16 @@ Dokumen ini wajib diperbarui setiap kali endpoint ditambah atau diubah (lihat `d
 - `chapter`: `{id, grade_id, title, summary_md, youtube_video_id, sort_order, is_published, archived_at, question_counts:{total, published, by_difficulty:{EASY,MEDIUM,HOTS}}, created_at, updated_at}`. `total`/`published` tidak menghitung soal diarsipkan; `by_difficulty` hanya soal terbit.
 - `user`: `{id, name, email, role, grade_level, created_at}`.
 
+### Katalog (T-401)
+
+Hanya bab terbit dan tidak diarsipkan; hitungan hanya soal terbit. Tidak memuat data soal.
+
+| Method | Path | Akses | Task | Keterangan |
+|---|---|---|---|---|
+| GET | `/api/v1/grades` | login | T-401 | `200 {data:[{id,name,chapter_count}]}`; `401` |
+| GET | `/api/v1/grades/{gradeId}/chapters` | login | T-401 | `200 {data:[{id,title,sort_order,has_video,question_counts:{EASY,MEDIUM,HOTS,total}}]}`; kelas di luar 7–9 `404`; `401` |
+| GET | `/api/v1/chapters/{id}` | login | T-401 | `200 {data:{id,grade_id,grade_name,title,summary_md,youtube_video_id,question_counts,prev_chapter:{id,title}\|null,next_chapter:{id,title}\|null}}`; draf/arsip `404`; `401` |
+
 ### Soal (T-206)
 
 | Method | Path | Akses | Task | Keterangan |

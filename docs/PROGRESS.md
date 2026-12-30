@@ -212,3 +212,27 @@ mengunduh modul Go dari `proxy.golang.org`. Karena itu:
 - `make check` utuh tidak dijalankan (tanpa `make`); langkahnya dijalankan terpisah.
 - E2E meninggalkan data uji (bab, soal, siswa) di database development.
 - Commit ditangani pemilik repo. Berikutnya: T-401.
+
+## 2026-12-30 · T-401 · Endpoint katalog kelas, bab & materi
+
+**Perubahan** - `queries/catalog.sql`, `content/catalog_handler.go`, `GET /grades`, `/grades/{gradeId}/chapters`, `/chapters/{id}` (login wajib), `docs/api.md`.
+
+**Test** - `go test -p 1 -race ./...` (container `golang:1.27`) lulus; paket `youtube` diulang dengan mount root repo (fixture di `testdata/`). `golangci-lint` 0 isu. Seed: 3 kelas, `chapter_count` kelas 7 = 2, soal per bab 2/2/2 (total 6). `latency_ms` lokal 5-19 (warm).
+
+**Catatan** - Saat E2E, satu request pertama tercatat 112 ms (cold start); request berikutnya di bawah 100 ms.
+
+## 2026-12-30 · T-402 · Pemilihan kelas & bab
+
+**Perubahan** - `/belajar`, `/belajar/kelas/[grade]` (+ `loading.tsx`, `error.tsx`), `components/catalog/ChapterGrid.tsx`, `tests/e2e/catalog.spec.ts`.
+
+**Test** - `lint` (0 error, 1 warning lama), `typecheck`, `test` (65), `build` lulus. Playwright desktop + mobile: `catalog` 6/6; suite lain lulus di build produksi, `/dev/math` (2) di server dev.
+
+**Catatan** - `error.tsx` dan skeleton tidak diuji otomatis. `notFound()` saat streaming membalas HTTP 200 dengan UI 404. Tautan bab menuju `/belajar/bab/[id]` yang baru dibuat di T-403. T-403 tertahan: T-302 menunggu cek manual pemutaran video.
+
+## 2026-12-30 · T-403 · Halaman bab
+
+**Perubahan** - `/belajar/bab/[chapterId]`, `tests/e2e/chapter.spec.ts`.
+
+**Test** - `lint` (0 error, 1 warning lama), `typecheck`, `test` (65), `build` lulus. Playwright `chapter` + `catalog` desktop + mobile: 12/12.
+
+**Catatan** - Dikerjakan walau T-302 belum dicentang (ADR-010): pemutaran video asli masih perlu cek manual. E2E meninggalkan bab uji terarsip di database development.

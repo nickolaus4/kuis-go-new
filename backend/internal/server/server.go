@@ -69,6 +69,7 @@ func New(d Deps) (*gin.Engine, error) {
 		}
 		if d.Content != nil {
 			d.Content.Register(admin)
+			d.Content.RegisterCatalog(api.Group("", auth.RequireAuth))
 		}
 	}
 	if d.Media != nil {
