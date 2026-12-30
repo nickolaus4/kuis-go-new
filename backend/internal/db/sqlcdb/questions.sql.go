@@ -229,7 +229,7 @@ func (q *Queries) ListOptionsByQuestion(ctx context.Context, questionID uuid.UUI
 }
 
 const listQuestionsAdmin = `-- name: ListQuestionsAdmin :many
-SELECT q.id, q.chapter_id, q.difficulty, q.question_md, q.image_asset_id, q.explanation_md, q.explanation_youtube_id, q.sort_order, q.is_published, q.archived_at, q.created_by, q.created_at, q.updated_at, count(*) OVER () AS total
+SELECT q.id, q.chapter_id, q.difficulty, q.question_md, q.image_asset_id, q.explanation_md, q.explanation_youtube_id, q.sort_order, q.is_published, q.archived_at, q.created_by, q.created_at, q.updated_at, c.title AS chapter_title, c.grade_id, count(*) OVER () AS total
 FROM questions q
 JOIN chapters c ON c.id = q.chapter_id
 WHERE ($1::smallint IS NULL OR c.grade_id = $1)
@@ -257,8 +257,10 @@ type ListQuestionsAdminParams struct {
 }
 
 type ListQuestionsAdminRow struct {
-	Question Question
-	Total    int64
+	Question     Question
+	ChapterTitle string
+	GradeID      int16
+	Total        int64
 }
 
 // status: active (default) | published | draft | archived
@@ -294,6 +296,8 @@ func (q *Queries) ListQuestionsAdmin(ctx context.Context, arg ListQuestionsAdmin
 			&i.Question.CreatedBy,
 			&i.Question.CreatedAt,
 			&i.Question.UpdatedAt,
+			&i.ChapterTitle,
+			&i.GradeID,
 			&i.Total,
 		); err != nil {
 			return nil, err

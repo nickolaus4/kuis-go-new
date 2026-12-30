@@ -28,6 +28,18 @@ describe("auth helpers", () => {
     );
   });
 
+  it("menolak konfirmasi kata sandi yang berbeda", () => {
+    const result = registerSchema.safeParse({
+      name: "Budi",
+      email: "budi@mail.com",
+      password: "rahasia123",
+      confirmPassword: "rahasia124",
+      gradeLevel: "8",
+      guardianConsent: true,
+    });
+    expect(result.error?.issues.map((i) => i.path[0])).toEqual(["confirmPassword"]);
+  });
+
   it("menampilkan WIB", () => {
     expect(formatDateTime("2026-12-13T09:00:00Z")).toContain("16.00");
   });

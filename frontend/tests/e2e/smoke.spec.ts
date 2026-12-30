@@ -1,14 +1,10 @@
 import { expect, test } from "./fixtures";
 
-test("halaman awal tampil dan stack terhubung", async ({ page }) => {
+test("halaman awal menampilkan landing page", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Latihan Matematika SMP" }),
+    page.getByRole("heading", { level: 1, name: "Kerjakan soalnya, pahami caranya." }),
   ).toBeVisible();
-
-  const status = page.getByTestId("system-status");
-  await expect(status).toBeVisible();
-  await expect(status).toHaveAttribute("data-ready", "true");
 
   // Tidak ada scroll horizontal (mobile-first).
   const overflow = await page.evaluate(

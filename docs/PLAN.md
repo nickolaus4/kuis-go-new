@@ -423,26 +423,26 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 | [ ] T-005 | DB | Tooling migrasi, sqlc & harness test database | T-003 |
 | [ ] T-006 | UI | Scaffold Next.js 16 + Tailwind v4 + API client + tooling test | T-001, T-004 |
 | **Fase 1: Autentikasi** | | | |
-| [ ] T-101 | DB | Tabel `users` & `sessions` | T-005 |
-| [ ] T-102 | Backend | Register, login, logout, me + middleware sesi & peran + rate limit | T-004, T-101 |
-| [ ] T-103 | Backend | CLI manajemen akun admin | T-102 |
-| [ ] T-104 | UI | Komponen UI dasar, layout & landing page | T-006 |
-| [ ] T-105 | UI | Halaman login & registrasi siswa | T-102, T-104 |
-| [ ] T-106 | UI | Login admin, route guard & navigasi akun/logout | T-103, T-105 |
+| [x] T-101 | DB | Tabel `users` & `sessions` | T-005 |
+| [x] T-102 | Backend | Register, login, logout, me + middleware sesi & peran + rate limit | T-004, T-101 |
+| [x] T-103 | Backend | CLI manajemen akun admin | T-102 |
+| [x] T-104 | UI | Komponen UI dasar, layout & landing page | T-006 |
+| [x] T-105 | UI | Halaman login & registrasi siswa | T-102, T-104 |
+| [x] T-106 | UI | Login admin, route guard & navigasi akun/logout | T-103, T-105 |
 | **Fase 2: Data & API Konten** | | | |
-| [ ] T-201 | DB | Tabel `grades` & `chapters` | T-101 |
+| [x] T-201 | DB | Tabel `grades` & `chapters` | T-101 |
 | [x] T-202 | DB | Tabel `media_assets`, `questions`, `question_options` | T-201 |
 | [x] T-203 | Backend | Normalisasi YouTube video ID + fixture bersama | T-004 |
 | [x] T-204 | Backend | Integrasi SeaweedFS: unggah & sajikan gambar | T-102, T-202 |
 | [x] T-205 | Backend | CRUD admin bab | T-102, T-202, T-203 |
-| [ ] T-206 | Backend | CRUD admin soal & opsi jawaban | T-204, T-205 |
-| [ ] T-207 | Backend | Seeder data contoh (development) | T-103, T-206 |
+| [x] T-206 | Backend | CRUD admin soal & opsi jawaban | T-204, T-205 |
+| [x] T-207 | Backend | Seeder data contoh (development) | T-103, T-206 |
 | **Fase 3: Admin UI Konten** | | | |
-| [ ] T-301 | UI | Renderer Markdown + KaTeX + gambar | T-104, T-204 |
+| [x] T-301 | UI | Renderer Markdown + KaTeX + gambar | T-104, T-204 |
 | [ ] T-302 | UI | Komponen YouTube embed + normalisasi sisi klien | T-104, T-203 |
-| [ ] T-303 | UI | Panel admin: dasbor dasar & manajemen bab | T-106, T-205, T-301, T-302 |
-| [ ] T-304 | UI | Panel admin: bank soal, form soal, unggah gambar | T-206, T-207, T-303 |
-| [ ] T-305 | UI | Live preview soal/materi + toolbar rumus | T-304 |
+| [x] T-303 | UI | Panel admin: dasbor dasar & manajemen bab | T-106, T-205, T-301, T-302 |
+| [x] T-304 | UI | Panel admin: bank soal, form soal, unggah gambar | T-206, T-207, T-303 |
+| [x] T-305 | UI | Live preview soal/materi + toolbar rumus | T-304 |
 | **Fase 4: Katalog Siswa** | | | |
 | [ ] T-401 | Backend | Endpoint katalog kelas, bab & materi | T-102, T-206, T-207 |
 | [ ] T-402 | UI | Pemilihan kelas & bab | T-106, T-401 |
@@ -655,7 +655,7 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 
 ## FASE 1 — AUTENTIKASI
 
-### [ ] T-101 · DB · Tabel `users` & `sessions`
+### [x] T-101 · DB · Tabel `users` & `sessions`
 
 **Dependensi:** T-005  ·  **Asal:** item diskusi **#1** (+ tabel `sessions`)
 
@@ -711,7 +711,7 @@ CREATE INDEX sessions_expires_at_idx ON sessions(expires_at);
 
 ---
 
-### [ ] T-102 · Backend · Register, login, logout, me + middleware sesi & peran + rate limit
+### [x] T-102 · Backend · Register, login, logout, me + middleware sesi & peran + rate limit
 
 **Dependensi:** T-004, T-101  ·  **Asal:** item diskusi **#2**
 
@@ -754,7 +754,7 @@ CREATE INDEX sessions_expires_at_idx ON sessions(expires_at);
 
 ---
 
-### [ ] T-103 · Backend · CLI manajemen akun admin
+### [x] T-103 · Backend · CLI manajemen akun admin
 
 **Dependensi:** T-102  ·  **Asal:** tambahan (diskusi: "2 admin")
 
@@ -779,7 +779,7 @@ CREATE INDEX sessions_expires_at_idx ON sessions(expires_at);
 
 ---
 
-### [ ] T-104 · UI · Komponen UI dasar, layout & landing page
+### [x] T-104 · UI · Komponen UI dasar, layout & landing page
 
 **Dependensi:** T-006  ·  **Asal:** tambahan
 
@@ -803,7 +803,7 @@ CREATE INDEX sessions_expires_at_idx ON sessions(expires_at);
 
 ---
 
-### [ ] T-105 · UI · Halaman login & registrasi siswa
+### [x] T-105 · UI · Halaman login & registrasi siswa
 
 **Dependensi:** T-102, T-104  ·  **Asal:** item diskusi **#3**
 
@@ -832,7 +832,7 @@ CREATE INDEX sessions_expires_at_idx ON sessions(expires_at);
 
 ---
 
-### [ ] T-106 · UI · Login admin, route guard & navigasi akun/logout
+### [x] T-106 · UI · Login admin, route guard & navigasi akun/logout
 
 **Dependensi:** T-103, T-105  ·  **Asal:** item diskusi **#4**
 
@@ -867,7 +867,7 @@ CREATE INDEX sessions_expires_at_idx ON sessions(expires_at);
 
 ## FASE 2 — DATA & API KONTEN
 
-### [ ] T-201 · DB · Tabel `grades` & `chapters`
+### [x] T-201 · DB · Tabel `grades` & `chapters`
 
 **Dependensi:** T-101  ·  **Asal:** item diskusi **#5**
 
@@ -1079,7 +1079,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-206 · Backend · CRUD admin soal & opsi jawaban
+### [x] T-206 · Backend · CRUD admin soal & opsi jawaban
 
 **Dependensi:** T-204, T-205  ·  **Asal:** item diskusi **#8** (bagian soal & pembahasan)
 
@@ -1112,7 +1112,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-207 · Backend · Seeder data contoh (development)
+### [x] T-207 · Backend · Seeder data contoh (development)
 
 **Dependensi:** T-103, T-206  ·  **Asal:** tambahan
 
@@ -1148,7 +1148,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ## FASE 3 — ADMIN UI KONTEN
 
-### [ ] T-301 · UI · Renderer Markdown + KaTeX + gambar
+### [x] T-301 · UI · Renderer Markdown + KaTeX + gambar
 
 **Dependensi:** T-104, T-204  ·  **Asal:** item diskusi **#9**
 
@@ -1203,7 +1203,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-303 · UI · Panel admin: dasbor dasar & manajemen bab
+### [x] T-303 · UI · Panel admin: dasbor dasar & manajemen bab
 
 **Dependensi:** T-106, T-205, T-301, T-302  ·  **Asal:** item diskusi **#10** (bagian bab)
 
@@ -1230,7 +1230,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-304 · UI · Panel admin: bank soal, form soal, unggah gambar
+### [x] T-304 · UI · Panel admin: bank soal, form soal, unggah gambar
 
 **Dependensi:** T-206, T-207, T-303  ·  **Asal:** item diskusi **#10**
 
@@ -1260,7 +1260,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-305 · UI · Live preview soal/materi + toolbar rumus
+### [x] T-305 · UI · Live preview soal/materi + toolbar rumus
 
 **Dependensi:** T-304  ·  **Asal:** item diskusi **#11** (+ toolbar rumus)
 

@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -89,7 +88,7 @@ func respond(ctx context.Context, c *gin.Context, q *sqlcdb.Queries, status int,
 func (h *Handler) list(c *gin.Context) error {
 	params := sqlcdb.ListChaptersAdminParams{Status: c.DefaultQuery("status", "active")}
 	var details []httpx.FieldError
-	if !slices.Contains([]string{"active", "published", "draft", "archived"}, params.Status) {
+	if !slices.Contains(statuses, params.Status) {
 		details = append(details, httpx.FieldError{Field: "status", Message: "nilai tidak valid"})
 	}
 	if raw := c.Query("grade_id"); raw != "" {
@@ -103,12 +102,7 @@ func (h *Handler) list(c *gin.Context) error {
 	if details != nil {
 		return httpx.Validation(details...)
 	}
-	search := strings.TrimSpace(strings.ReplaceAll(strings.ToValidUTF8(c.Query("q"), ""), "\x00", ""))
-	if search != "" {
-		// % dan _ dicari apa adanya, bukan sebagai wildcard.
-		search = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(search)
-		params.Search = &search
-	}
+	params.Search = searchPattern(c.Query("q"))
 
 	ctx, cancel := queryCtx(c)
 	defer cancel()

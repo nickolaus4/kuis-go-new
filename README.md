@@ -267,3 +267,13 @@ make e2e           # stack harus sudah berjalan (Opsi A atau B)
    [`docs/PROGRESS.md`](docs/PROGRESS.md). Selesaikan butir Docker yang masih terbuka, lalu lanjut ke **T-201**.
 3. Penyimpangan dari rencana dicatat di [`docs/DECISIONS.md`](docs/DECISIONS.md).
 4. Frontend: baca `frontend/AGENTS.md` — dokumentasi Next.js versi terpasang ada di `node_modules/next/dist/docs/`.
+
+## Akun contoh (khusus development)
+
+`make seed-dev` (atau `go run ./cmd/manage seed dev` di `backend`) membuat:
+
+| Email | Kata sandi | Peran |
+|---|---|---|
+| admin@mathsmp.test | AdminDev123! | Admin |
+| siswa7@mathsmp.test | SiswaDev123 | Siswa kelas 7 |
+| siswa8@mathsmp.test | SiswaDev123 | Siswa kelas 8 |

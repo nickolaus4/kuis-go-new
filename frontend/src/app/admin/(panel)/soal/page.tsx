@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/ui";
+import { QuestionList } from "@/components/admin/QuestionList";
+import { Spinner } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Bank soal" };
+export const metadata: Metadata = { title: "Soal" };
 
-// Sementara. Halaman lengkap dibuat di T-304.
 export default function Page() {
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-extrabold tracking-tight text-primary-700">Bank soal</h1>
-      <EmptyState
-        title="Segera hadir"
-        description="Tambah dan ubah soal, opsi jawaban, gambar, serta pembahasan."
-      />
-    </div>
+    <Suspense fallback={<Spinner />}>
+      <QuestionList />
+    </Suspense>
   );
 }

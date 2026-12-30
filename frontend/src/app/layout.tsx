@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 // Font di-bundle dari npm (bukan diunduh dari Google Fonts saat build).
 import "@fontsource-variable/plus-jakarta-sans";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 import { ToastProvider } from "@/components/ui";

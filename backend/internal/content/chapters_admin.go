@@ -1,4 +1,4 @@
-// Package content mengelola konten belajar (bab; soal menyusul di T-206).
+// Package content mengelola konten belajar (bab & soal).
 package content
 
 import (
@@ -24,7 +24,7 @@ const (
 	minSummaryRune = 20
 )
 
-// Handler melayani /admin/chapters.
+// Handler melayani /admin/chapters dan /admin/questions.
 type Handler struct{ pool *pgxpool.Pool }
 
 // NewHandler membuat Handler.
@@ -41,6 +41,7 @@ func (h *Handler) Register(admin *gin.RouterGroup) {
 	g.DELETE("/:id", httpx.H(h.archive))
 	g.PATCH("/:id/publish", httpx.H(h.publish))
 	g.POST("/:id/restore", httpx.H(h.restore))
+	h.registerQuestions(admin)
 }
 
 func queryCtx(c *gin.Context) (context.Context, context.CancelFunc) {

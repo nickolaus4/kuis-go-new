@@ -93,3 +93,9 @@ Format: **Konteks → Keputusan → Konsekuensi**.
   juga untuk hasil re-encode. (4) Tulis bab diserialkan dengan advisory lock agar `sort_order` tidak
   balapan. (5) Bab terbit tidak boleh diubah hingga melanggar syarat terbit.
 - **Konsekuensi:** WEBP disimpan beserta metadatanya; orientasi EXIF JPEG tidak diterapkan.
+
+## ADR-009 - Panel admin (T-301 s.d. T-305)
+
+- **Konteks:** Panel admin sangat interaktif (filter, urutan, pratinjau).
+- **Keputusan:** (1) Data panel admin diambil di Client Component lewat `apiFetch`, menyimpang dari PLAN 4.7 (fetch awal di Server Component); gerbang peran tetap di layout server. (2) `katex` dipin 0.16 sesuai PLAN 3. (3) Playwright `workers: 1` karena semua spec berbagi satu database. (4) `src/app/page.tsx` dihapus agar landing page tampil (lanjutan ADR-006).
+- **Konsekuensi:** Halaman admin menampilkan spinner saat memuat.

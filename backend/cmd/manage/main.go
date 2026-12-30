@@ -39,6 +39,7 @@ const usage = `Pemakaian:
   manage admin create --name "..." --email ...
   manage admin reset-password --email ...
   manage admin list
+  manage seed dev
 
 Flag global untuk migrate:
   -database URL   override DATABASE_URL`
@@ -60,6 +61,8 @@ func run(args []string) error {
 		return runMigrate(args[1:])
 	case "admin":
 		return runAdmin(args[1:])
+	case "seed":
+		return runSeed(args[1:])
 	case "healthcheck":
 		return runHealthcheck(args[1:])
 	case "help", "-h", "--help":

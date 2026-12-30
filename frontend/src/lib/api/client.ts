@@ -1,5 +1,5 @@
 import { ApiError, errorFromResponse, friendlyMessage } from "./errors";
-import type { DataEnvelope } from "./types";
+import type { DataEnvelope, Paginated } from "./types";
 
 export type ApiFetchOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -14,6 +14,18 @@ export type ApiFetchOptions = {
  * Mengembalikan isi `data` dari envelope, atau melempar ApiError.
  */
 export async function apiFetch<T>(path: string, opts: ApiFetchOptions = {}): Promise<T> {
+  const res = await request(path, opts);
+  if (res.status === 204) return undefined as T;
+  const json = (await res.json()) as DataEnvelope<T>;
+  return json.data;
+}
+
+/** Seperti apiFetch untuk daftar berhalaman: mengembalikan data beserta meta. */
+export async function apiFetchPage<T>(path: string): Promise<Paginated<T>> {
+  return (await (await request(path, {})).json()) as Paginated<T>;
+}
+
+async function request(path: string, opts: ApiFetchOptions): Promise<Response> {
   const { method = "GET", body, signal, headers = {} } = opts;
   const init: RequestInit = {
     method,
@@ -50,7 +62,5 @@ export async function apiFetch<T>(path: string, opts: ApiFetchOptions = {}): Pro
     }
     throw err;
   }
-  if (res.status === 204) return undefined as T;
-  const json = (await res.json()) as DataEnvelope<T>;
-  return json.data;
+  return res;
 }

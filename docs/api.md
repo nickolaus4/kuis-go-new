@@ -81,6 +81,21 @@ Dokumen ini wajib diperbarui setiap kali endpoint ditambah atau diubah (lihat `d
 
 - `chapter`: `{id, grade_id, title, summary_md, youtube_video_id, sort_order, is_published, archived_at, question_counts:{total, published, by_difficulty:{EASY,MEDIUM,HOTS}}, created_at, updated_at}`. `total`/`published` tidak menghitung soal diarsipkan; `by_difficulty` hanya soal terbit.
 - `user`: `{id, name, email, role, grade_level, created_at}`.
+
+### Soal (T-206)
+
+| Method | Path | Akses | Task | Keterangan |
+|---|---|---|---|---|
+| GET | `/api/v1/admin/questions` | admin | T-206 | Query `chapter_id`, `grade_id`, `difficulty`, `status`, `q`, `page`, `page_size` (maks 100) → `200 {data:[item],meta}` |
+| POST | `/api/v1/admin/questions` | admin | T-206 | `{chapter_id,difficulty,question_md,image_asset_id?,explanation_md,explanation_youtube_input?,options:[{id?,content_md,is_correct}]}` → `201`; 2–5 opsi, tepat satu kunci; `422` |
+| GET | `/api/v1/admin/questions/{id}` | admin | T-206 | Detail; `404` |
+| PUT | `/api/v1/admin/questions/{id}` | admin | T-206 | Body sama; opsi ber-`id` diperbarui, tanpa `id` ditambah, yang tidak dikirim dihapus; urutan array = `position` |
+| PATCH | `/api/v1/admin/questions/{id}/publish` | admin | T-206 | `{is_published}`; `422 PUBLISH_REQUIREMENTS_NOT_MET`; `404` jika diarsipkan |
+| DELETE | `/api/v1/admin/questions/{id}` | admin | T-206 | Arsipkan → `204` |
+| POST | `/api/v1/admin/questions/{id}/restore` | admin | T-206 | Pulihkan sebagai draf → `200` |
+
+- `item`: `{id, chapter_id, chapter_title, grade_id, difficulty, question_excerpt, has_image, is_published, archived_at, updated_at}`.
+- Detail: `{id, chapter_id, difficulty, question_md, image:{id,url}|null, explanation_md, explanation_youtube_id, options:[{id,position,label,content_md,is_correct}], is_published, archived_at, created_at, updated_at}`.
 - Cookie `msmp_session`: `HttpOnly; Path=/; SameSite=Lax`, `Secure` jika `COOKIE_SECURE=true`.
 - Rate limit: register+login `AUTH_RATE_LIMIT_PER_MINUTE` per IP (default 10); login gagal 5 per 15 menit
   per email. Keduanya `429 RATE_LIMITED` + `Retry-After`.

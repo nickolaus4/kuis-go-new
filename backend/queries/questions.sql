@@ -1,7 +1,7 @@
 -- name: ListQuestionsAdmin :many
 -- status: active (default) | published | draft | archived
 -- ponytail: total via window function; halaman di luar jangkauan tidak membawa total. Pisahkan COUNT bila perlu.
-SELECT sqlc.embed(q), count(*) OVER () AS total
+SELECT sqlc.embed(q), c.title AS chapter_title, c.grade_id, count(*) OVER () AS total
 FROM questions q
 JOIN chapters c ON c.id = q.chapter_id
 WHERE (sqlc.narg(grade_id)::smallint IS NULL OR c.grade_id = sqlc.narg(grade_id))

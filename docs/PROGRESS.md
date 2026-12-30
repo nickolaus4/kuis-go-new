@@ -138,3 +138,77 @@ mengunduh modul Go dari `proxy.golang.org`. Karena itu:
 - Smoke test membuat akun `smoke@contoh.id` dan satu gambar di database `mathsmp_test` (dikosongkan oleh test berikutnya); bucket sementara `mathsmp-smoke` sudah dihapus.
 - T-101 s.d. T-106 dan T-201 belum dicentang di PLAN (ada butir yang belum diverifikasi di atas).
 - Commit ditangani pemilik repo. Berikutnya: T-206.
+
+## 2026-12-30 · T-206 · CRUD admin soal & opsi
+
+**Perubahan** — `internal/content/questions_*.go`; `ListQuestionsAdmin` kini membawa judul bab & kelas; `docs/api.md`.
+
+**Test** — `internal/server/questions_test.go` (validasi opsi/kunci, pindah kunci, syarat terbit, filter, paginasi, arsip, 403): lulus.
+
+## 2026-12-30 · T-207 · Seeder data contoh
+
+**Perubahan** — `internal/seed`, `manage seed dev`, `make seed-dev`, `media.Handler.Save`, akun dev di README.
+
+**Test** — dijalankan 2x: 42 soal, 36 terbit, 1 gambar; `APP_ENV=production` exit 1; login `siswa8` & admin 200; gambar 200 `image/png`; `seed_test.go` lulus. `make` tidak tersedia, dijalankan lewat `go run ./cmd/manage seed dev`.
+
+## 2026-12-30 · T-301 · Renderer Markdown + KaTeX
+
+**Perubahan** — `MathContent`, `MediaImage`, `lib/math.ts`, `/dev/math`; dependensi `katex` 0.16, `react-markdown`, `remark-math`, `remark-gfm`, `rehype-katex`.
+
+**Test** — Vitest (render, rumus rusak, HTML/`javascript:`/gambar luar ditolak) dan Playwright persamaan panjang di 360 px (server dev): lulus.
+
+## 2026-12-30 · T-302 · YouTube embed
+
+**Perubahan** — `lib/youtube.ts`, `YouTubeEmbed`.
+
+**Test** — paritas `testdata/youtube_cases.json`, facade, ID tidak valid: lulus.
+
+**Belum diverifikasi (belum dicentang)**
+
+- [ ] Manual, butuh internet: video contoh benar-benar bisa diputar.
+
+## 2026-12-30 · T-303 · Panel admin: dasbor & bab
+
+**Perubahan** — `components/admin/{Dashboard,ChapterList,ChapterRow,ChapterForm,VideoField,shared}`, halaman `/admin`, `/admin/bab/**`, `apiFetchPage`.
+
+**Test** — `tests/e2e/admin.spec.ts` & `layout.spec.ts` (desktop + mobile, 360/1280 px): lulus.
+
+## 2026-12-30 · T-304 · Bank soal & unggah gambar
+
+**Perubahan** — `components/admin/{QuestionList,QuestionForm,QuestionFields,OptionsEditor,ImageUploader}`, halaman `/admin/soal/**`, `lib/validation/content.ts`.
+
+**Test** — `tests/e2e/questions.spec.ts` (kunci wajib, batas opsi, terbit, soal beruntun, 6 MB, berkas palsu, filter bertahan saat reload): lulus.
+
+## 2026-12-30 · T-305 · Live preview & toolbar rumus
+
+**Perubahan** — `QuestionView` (mode preview), `LivePreview`, `ContentField`, `MathToolbar`, `MathGuideModal`, `lib/insertSnippet.ts`.
+
+**Test** — `insertSnippet.test.ts` dan E2E pratinjau (rumus, panel error, gambar, video, tab di 360 px): lulus.
+
+## 2026-12-30 · Verifikasi T-101 s.d. T-106 & T-201, regresi akhir
+
+**Perubahan**
+
+- Perbaikan T-104: `src/app/page.tsx` (halaman status Fase 0) menutupi landing page; dihapus atas persetujuan pemilik. Status sistem tetap di `/dev/status`.
+- Test baru: `auth/limits_test.go`, `tests/e2e/{auth,landing}.spec.ts`. `playwright.config.ts`: `workers: 1`.
+
+**Test**
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `go test -p 1 -race ./...` (container `golang:1.27`) | lulus |
+| `golangci-lint`, `go vet`, `gofmt` | bersih |
+| Frontend `lint` (0 error, 1 warning lama), `typecheck`, `test` (65), `build` | lulus |
+| Playwright desktop + mobile: build produksi (24), server dev `/dev/math` (2) | lulus |
+| CLI `admin create/duplikat/sandi pendek/reset-password/list` | sesuai |
+| `/dev/ui` pada build produksi | 404 |
+
+**Catatan / belum diverifikasi**
+
+- T-106 "sesi dicabut": diuji di halaman admin; halaman siswa belum memanggil API dari klien.
+- CLI: prompt password interaktif belum diuji.
+- T-303 s.d. T-305 dicentang walau T-302 masih menunggu satu cek manual.
+- T-001 s.d. T-006 tidak disentuh (butir Docker di atas masih terbuka).
+- `make check` utuh tidak dijalankan (tanpa `make`); langkahnya dijalankan terpisah.
+- E2E meninggalkan data uji (bab, soal, siswa) di database development.
+- Commit ditangani pemilik repo. Berikutnya: T-401.

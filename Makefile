@@ -137,6 +137,10 @@ admin-reset-password: check-env ## Ganti password admin: make admin-reset-passwo
 admin-list: check-env ## Daftar akun admin
 	$(LOAD_ENV) cd backend && go run ./cmd/manage admin list
 
+.PHONY: seed-dev
+seed-dev: check-env ## Isi data contoh (ditolak jika APP_ENV=production)
+	$(LOAD_ENV) cd backend && go run ./cmd/manage seed dev
+
 .PHONY: test-backend
 test-backend: check-env ## Test backend (unit + integrasi ke DB *_test). RACE= untuk mematikan -race
 	$(LOAD_ENV) cd backend && go test -count=1 -p 1 $(RACE) ./...

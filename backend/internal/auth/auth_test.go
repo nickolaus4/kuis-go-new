@@ -86,6 +86,7 @@ func TestAuthFlow(t *testing.T) {
 	}
 	call("GET", "/auth/me", "", admin, 401)
 	call("POST", "/auth/login", adminLogin, "", 401)
+	call("POST", "/auth/login", strings.Replace(adminLogin, "RahasiaKuat123", "SandiBaru456", 1), "", 200)
 
 	// Sesi kedaluwarsa & akun nonaktif.
 	login := `{"email":"budi@mail.com","password":"rahasia123"}`

@@ -83,6 +83,11 @@ func (h *Handler) save(ctx context.Context, data []byte, filename string, upload
 	return asset, nil
 }
 
+// Save memvalidasi lalu menyimpan gambar di luar HTTP (dipakai seeder).
+func (h *Handler) Save(ctx context.Context, data []byte, filename string, uploader uuid.NullUUID) (sqlcdb.MediaAsset, error) {
+	return h.save(ctx, data, filename, uploader)
+}
+
 // Upload adalah POST /api/v1/admin/media (multipart, field "file").
 func (h *Handler) Upload(c *gin.Context) error {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, h.limit+multipartOverhead)
