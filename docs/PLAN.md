@@ -431,8 +431,8 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 | [ ] T-106 | UI | Login admin, route guard & navigasi akun/logout | T-103, T-105 |
 | **Fase 2: Data & API Konten** | | | |
 | [ ] T-201 | DB | Tabel `grades` & `chapters` | T-101 |
-| [ ] T-202 | DB | Tabel `media_assets`, `questions`, `question_options` | T-201 |
-| [ ] T-203 | Backend | Normalisasi YouTube video ID + fixture bersama | T-004 |
+| [x] T-202 | DB | Tabel `media_assets`, `questions`, `question_options` | T-201 |
+| [x] T-203 | Backend | Normalisasi YouTube video ID + fixture bersama | T-004 |
 | [ ] T-204 | Backend | Integrasi SeaweedFS: unggah & sajikan gambar | T-102, T-202 |
 | [ ] T-205 | Backend | CRUD admin bab | T-102, T-202, T-203 |
 | [ ] T-206 | Backend | CRUD admin soal & opsi jawaban | T-204, T-205 |
@@ -917,7 +917,7 @@ CREATE TRIGGER chapters_set_updated_at BEFORE UPDATE ON chapters
 
 ---
 
-### [ ] T-202 · DB · Tabel `media_assets`, `questions`, `question_options`
+### [x] T-202 · DB · Tabel `media_assets`, `questions`, `question_options`
 
 **Dependensi:** T-201  ·  **Asal:** item diskusi **#6** (disesuaikan: `image_asset_id`, status konten)
 
@@ -991,7 +991,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-203 · Backend · Normalisasi YouTube video ID + fixture bersama
+### [x] T-203 · Backend · Normalisasi YouTube video ID + fixture bersama
 
 **Dependensi:** T-004  ·  **Asal:** item diskusi **#8** (bagian normalisasi)
 

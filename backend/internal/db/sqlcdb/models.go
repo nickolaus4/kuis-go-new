@@ -31,6 +31,45 @@ type Grade struct {
 	SortOrder int16
 }
 
+type MediaAsset struct {
+	ID               uuid.UUID
+	StorageKey       string
+	OriginalFilename string
+	MimeType         string
+	SizeBytes        int32
+	Width            *int32
+	Height           *int32
+	Sha256           string
+	UploadedBy       uuid.NullUUID
+	CreatedAt        time.Time
+}
+
+type Question struct {
+	ID                   uuid.UUID
+	ChapterID            uuid.UUID
+	Difficulty           string
+	QuestionMd           string
+	ImageAssetID         uuid.NullUUID
+	ExplanationMd        string
+	ExplanationYoutubeID *string
+	SortOrder            int32
+	IsPublished          bool
+	ArchivedAt           *time.Time
+	CreatedBy            uuid.NullUUID
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
+type QuestionOption struct {
+	ID         uuid.UUID
+	QuestionID uuid.UUID
+	Position   int16
+	ContentMd  string
+	IsCorrect  bool
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Session struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID

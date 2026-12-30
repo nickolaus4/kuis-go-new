@@ -100,3 +100,12 @@ mengunduh modul Go dari `proxy.golang.org`. Karena itu:
 - [ ] CLI `admin reset-password` dan prompt password interaktif (logika reset sudah diuji di Go).
 - [ ] File `database/*.sql` hasil export belum dijalankan dengan `psql`.
 - [ ] Commit (ditangani pemilik repo).
+
+
+## 2026-12-30 - T-202 & T-203
+
+**Perubahan** - migrasi `000004_media_questions`, `queries/{media,questions}.sql`, kode sqlc, `database/{schema,rollback}.sql`, `upgrade/000003_ke_000004.sql`; `internal/youtube`, `testdata/youtube_cases.json`.
+
+**Test** - `go build`, `go vet`, `go test -p 1 ./...`, fuzz 30 detik, `golangci-lint` (0 issues), frontend `typecheck`/`test` (20)/`lint` (0 error, 1 warning lama): lulus. `schema.sql` -> `rollback.sql` -> `schema.sql` lewat `psql`: lulus.
+
+**Catatan / belum diverifikasi** - `make check` utuh, `-race`, file `upgrade/000003_ke_000004.sql` via `psql`. Commit ditangani pemilik repo.
