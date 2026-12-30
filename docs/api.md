@@ -68,7 +68,18 @@ Dokumen ini wajib diperbarui setiap kali endpoint ditambah atau diubah (lihat `d
 | POST | `/api/v1/auth/logout` | publik | T-102 | `204` (idempoten), hapus sesi & cookie |
 | GET | `/api/v1/auth/me` | login | T-102 | `200 {data:{user}}` atau `401` |
 | GET | `/api/v1/admin/ping` | admin | T-102 | `200 {data:{ok:true}}`; anonim `401`, siswa `403` |
+| POST | `/api/v1/admin/media` | admin | T-204 | `multipart/form-data` field `file` (PNG/JPEG/WEBP, maks 5 MB, 4000×4000) → `201 {data:{id,url,mime_type,size_bytes,width,height,original_filename}}`; `413`, `415`, `422` |
+| GET | `/api/v1/media/{id}` | publik | T-204 | Berkas gambar; cache immutable + `ETag`, `If-None-Match` → `304`; `404` |
+| GET | `/api/v1/admin/chapters` | admin | T-205 | Query `grade_id`, `q`, `status=active\|published\|draft\|archived` (default `active`) → `200 {data:[chapter]}` |
+| POST | `/api/v1/admin/chapters` | admin | T-205 | `{grade_id,title,summary_md,youtube_input?}` → `201`, draf di urutan akhir; `422` |
+| GET | `/api/v1/admin/chapters/{id}` | admin | T-205 | Detail; `404` |
+| PUT | `/api/v1/admin/chapters/{id}` | admin | T-205 | Body sama dengan POST; `youtube_input` kosong/null menghapus video; `422 PUBLISH_REQUIREMENTS_NOT_MET` jika bab terbit jadi tidak memenuhi syarat |
+| PATCH | `/api/v1/admin/chapters/{id}/publish` | admin | T-205 | `{is_published}` → `200`; `422 PUBLISH_REQUIREMENTS_NOT_MET`; `404` jika diarsipkan |
+| PUT | `/api/v1/admin/chapters/reorder` | admin | T-205 | `{grade_id,chapter_ids}` (tepat semua bab aktif) → `204`; `422` |
+| DELETE | `/api/v1/admin/chapters/{id}` | admin | T-205 | Arsipkan (idempoten) → `204` |
+| POST | `/api/v1/admin/chapters/{id}/restore` | admin | T-205 | Pulihkan sebagai draf di urutan akhir → `200` |
 
+- `chapter`: `{id, grade_id, title, summary_md, youtube_video_id, sort_order, is_published, archived_at, question_counts:{total, published, by_difficulty:{EASY,MEDIUM,HOTS}}, created_at, updated_at}`. `total`/`published` tidak menghitung soal diarsipkan; `by_difficulty` hanya soal terbit.
 - `user`: `{id, name, email, role, grade_level, created_at}`.
 - Cookie `msmp_session`: `HttpOnly; Path=/; SameSite=Lax`, `Secure` jika `COOKIE_SECURE=true`.
 - Rate limit: register+login `AUTH_RATE_LIMIT_PER_MINUTE` per IP (default 10); login gagal 5 per 15 menit

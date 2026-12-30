@@ -57,15 +57,19 @@ func (h *Handler) register(c *gin.Context) error {
 		return httpx.Validation(errs...)
 	}
 
+	hash, err := hashPassword(req.Password)
+	if err != nil {
+		return err
+	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), queryTimeout)
 	defer cancel()
 	now := time.Now()
 	var user sqlcdb.User
 	var token string
-	err := db.WithTx(ctx, h.svc.pool, func(q *sqlcdb.Queries) (err error) {
+	err = db.WithTx(ctx, h.svc.pool, func(q *sqlcdb.Queries) (err error) {
 		user, err = createUser(ctx, q, sqlcdb.CreateUserParams{
-			Name: name, Email: email, Role: RoleStudent, GradeLevel: req.GradeLevel, GuardianConsentAt: &now,
-		}, req.Password)
+			Name: name, Email: email, Role: RoleStudent, GradeLevel: req.GradeLevel, GuardianConsentAt: &now, PasswordHash: hash,
+		})
 		if err != nil {
 			return err
 		}
@@ -117,6 +121,9 @@ func (h *Handler) login(c *gin.Context) error {
 		return errNotAdmin
 	}
 
+	// Context baru: perbandingan bcrypt di atas tidak boleh memakan jatah timeout query.
+	ctx, cancelSession := context.WithTimeout(c.Request.Context(), queryTimeout)
+	defer cancelSession()
 	token, err := h.svc.createSession(ctx, q, user.ID, client(c))
 	if err != nil {
 		return err

@@ -11,7 +11,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"mathsmp/backend/internal/auth"
+	"mathsmp/backend/internal/content"
 	"mathsmp/backend/internal/httpx"
+	"mathsmp/backend/internal/media"
 )
 
 // Pinger adalah dependensi yang bisa dicek kesiapannya (DB pool, object storage).
@@ -30,6 +32,9 @@ type Deps struct {
 	MaxUploadBytes int64
 	// Auth boleh nil (test health check).
 	Auth *auth.Handler
+	// Media dan Content boleh nil.
+	Media   *media.Handler
+	Content *content.Handler
 }
 
 // New membuat http.Handler aplikasi.
@@ -58,7 +63,17 @@ func New(d Deps) (*gin.Engine, error) {
 	// Grup API v1. Endpoint fitur didaftarkan di sini.
 	api := r.Group("/api/v1")
 	if d.Auth != nil {
-		d.Auth.Register(api)
+		admin := d.Auth.Register(api)
+		if d.Media != nil {
+			admin.POST("/media", httpx.H(d.Media.Upload))
+		}
+		if d.Content != nil {
+			d.Content.Register(admin)
+		}
+	}
+	if d.Media != nil {
+		// Di luar grup api: respons publik yang di-cache tidak boleh membawa Set-Cookie dari loadSession.
+		r.GET("/api/v1/media/:id", httpx.H(d.Media.Serve))
 	}
 
 	return r, nil

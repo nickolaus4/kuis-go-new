@@ -108,4 +108,33 @@ mengunduh modul Go dari `proxy.golang.org`. Karena itu:
 
 **Test** - `go build`, `go vet`, `go test -p 1 ./...`, fuzz 30 detik, `golangci-lint` (0 issues), frontend `typecheck`/`test` (20)/`lint` (0 error, 1 warning lama): lulus. `schema.sql` -> `rollback.sql` -> `schema.sql` lewat `psql`: lulus.
 
-**Catatan / belum diverifikasi** - `make check` utuh, `-race`, file `upgrade/000003_ke_000004.sql` via `psql`. Commit ditangani pemilik repo.
+**Catatan / belum diverifikasi** - `make check` utuh, `-race`, file `upgrade/000003_ke_000004.sql` via `psql`. Commit ditangani pemilik repo. (`-race` dan file upgrade sudah diverifikasi pada entri T-204 & T-205.)
+
+## 2026-12-30 - T-204 & T-205
+
+**Perubahan**
+
+- T-204: `internal/media` (`POST /api/v1/admin/media`, `GET /api/v1/media/{id}`), dependensi `golang.org/x/image` v0.49.0 (ikut menaikkan `x/sync`, `x/text`).
+- T-205: `internal/content` (CRUD, terbit, urutkan, arsip, pulihkan bab); query `LockChapterWrites`, `CountQuestionsByChapter` kini untuk banyak bab; kode `PUBLISH_REQUIREMENTS_NOT_MET`.
+- Perbaikan kode Fase 1: hash bcrypt dipindah ke luar timeout query (`internal/auth`). Sebelumnya register/CreateAdmin gagal timeout di bawah `-race`.
+- `docs/api.md`, `docs/DECISIONS.md` (ADR-008), `docs/PLAN.md` dicentang.
+
+**Test**
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `go build`, `go test -p 1 ./...` (Go 1.27.0) | lulus |
+| `go test -p 1 -race ./...` (container `golang:1.27`) | lulus |
+| `golangci-lint` (image `latest`) | 0 issues |
+| Frontend `lint`, `typecheck`, `test` (20) | lulus |
+| Smoke: SeaweedFS asli + proxy Next.js (dev): login, unggah PNG, unduh, berkas 6 MB | 200, 201/data, 200 `image/png`, 413 |
+| `psql`: `schema.sql` -> `rollback.sql` -> `schema.sql` | exit 0 |
+| `psql`: `upgrade/000003_ke_000004.sql` dari kondisi versi 3 (simulasi: 3 tabel dihapus) | exit 0, versi 4, 3 tabel |
+
+**Catatan / belum diverifikasi**
+
+- `make check` utuh tidak dijalankan (tanpa `make`); langkah-langkahnya dijalankan terpisah.
+- WEBP disimpan beserta metadata; orientasi EXIF JPEG tidak diterapkan.
+- Smoke test membuat akun `smoke@contoh.id` dan satu gambar di database `mathsmp_test` (dikosongkan oleh test berikutnya); bucket sementara `mathsmp-smoke` sudah dihapus.
+- T-101 s.d. T-106 dan T-201 belum dicentang di PLAN (ada butir yang belum diverifikasi di atas).
+- Commit ditangani pemilik repo. Berikutnya: T-206.

@@ -83,3 +83,13 @@ Format: **Konteks → Keputusan → Konsekuensi**.
 - **Konteks:** Butuh cara cepat memastikan seluruh stack terhubung.
 - **Keputusan:** Halaman `/` sementara menampilkan hasil `GET /readyz` (di dalam `<Suspense>`).
 - **Konsekuensi:** Diganti landing page sebenarnya di T-104.
+
+## ADR-008 — Detail media & bab (T-204, T-205)
+
+- **Konteks:** PLAN tidak mengatur beberapa kasus tepi.
+- **Keputusan:** (1) `golang.org/x/image` v0.49.0 ditambahkan untuk membaca WEBP (disebut T-204).
+  (2) `GET /media/{id}` didaftarkan di luar grup `/api/v1` agar respons publik tidak membawa `Set-Cookie`.
+  (3) Batas unggah dipangkas ke 5 MiB walau `MAX_UPLOAD_BYTES` lebih besar (check constraint DB), berlaku
+  juga untuk hasil re-encode. (4) Tulis bab diserialkan dengan advisory lock agar `sort_order` tidak
+  balapan. (5) Bab terbit tidak boleh diubah hingga melanggar syarat terbit.
+- **Konsekuensi:** WEBP disimpan beserta metadatanya; orientasi EXIF JPEG tidak diterapkan.

@@ -14,6 +14,9 @@ WHERE (sqlc.narg(grade_id)::smallint IS NULL OR grade_id = sqlc.narg(grade_id))
       END
 ORDER BY grade_id, sort_order, created_at;
 
+-- name: LockChapterWrites :exec
+SELECT pg_advisory_xact_lock(hashtext('mathsmp.chapters'));
+
 -- name: GetChapterByID :one
 SELECT * FROM chapters WHERE id = $1;
 

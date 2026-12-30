@@ -187,6 +187,15 @@ func (q *Queries) ListGrades(ctx context.Context) ([]Grade, error) {
 	return items, nil
 }
 
+const lockChapterWrites = `-- name: LockChapterWrites :exec
+SELECT pg_advisory_xact_lock(hashtext('mathsmp.chapters'))
+`
+
+func (q *Queries) LockChapterWrites(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockChapterWrites)
+	return err
+}
+
 const maxChapterSortOrder = `-- name: MaxChapterSortOrder :one
 SELECT COALESCE(MAX(sort_order), 0)::int FROM chapters WHERE grade_id = $1 AND archived_at IS NULL
 `

@@ -84,12 +84,16 @@ func identityErrors(name, email, password string) []httpx.FieldError {
 	return append(errs, passwordErrors(password)...)
 }
 
-func createUser(ctx context.Context, q *sqlcdb.Queries, p sqlcdb.CreateUserParams, password string) (sqlcdb.User, error) {
+// hashPassword dipanggil sebelum context timeout query dibuat: bcrypt lambat (apalagi dengan -race).
+func hashPassword(password string) (string, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
 	if err != nil {
-		return sqlcdb.User{}, fmt.Errorf("auth: hash password: %w", err)
+		return "", fmt.Errorf("auth: hash password: %w", err)
 	}
-	p.PasswordHash = string(hash)
+	return string(hash), nil
+}
+
+func createUser(ctx context.Context, q *sqlcdb.Queries, p sqlcdb.CreateUserParams) (sqlcdb.User, error) {
 	user, err := q.CreateUser(ctx, p)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -127,27 +131,31 @@ func hashToken(token string) []byte {
 
 // CreateAdmin membuat akun admin (hanya dipanggil CLI).
 func (s *Service) CreateAdmin(ctx context.Context, name, email, password string) error {
-	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
-	defer cancel()
 	name, email = strings.TrimSpace(name), normalizeEmail(email)
 	if errs := identityErrors(name, email, password); len(errs) > 0 {
 		return httpx.Validation(errs...)
 	}
-	_, err := createUser(ctx, sqlcdb.New(s.pool), sqlcdb.CreateUserParams{Name: name, Email: email, Role: RoleAdmin}, password)
+	hash, err := hashPassword(password)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	_, err = createUser(ctx, sqlcdb.New(s.pool), sqlcdb.CreateUserParams{Name: name, Email: email, Role: RoleAdmin, PasswordHash: hash})
 	return err
 }
 
 // ResetAdminPassword mengganti password admin dan mencabut semua sesinya.
 func (s *Service) ResetAdminPassword(ctx context.Context, email, password string) error {
-	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
-	defer cancel()
 	if errs := passwordErrors(password); len(errs) > 0 {
 		return httpx.Validation(errs...)
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
+	hash, err := hashPassword(password)
 	if err != nil {
-		return fmt.Errorf("auth: hash password: %w", err)
+		return err
 	}
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
 	return db.WithTx(ctx, s.pool, func(q *sqlcdb.Queries) error {
 		user, err := q.GetUserByEmail(ctx, normalizeEmail(email))
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && user.Role != RoleAdmin) {
@@ -156,7 +164,7 @@ func (s *Service) ResetAdminPassword(ctx context.Context, email, password string
 		if err != nil {
 			return err
 		}
-		if err := q.UpdateUserPassword(ctx, sqlcdb.UpdateUserPasswordParams{ID: user.ID, PasswordHash: string(hash)}); err != nil {
+		if err := q.UpdateUserPassword(ctx, sqlcdb.UpdateUserPasswordParams{ID: user.ID, PasswordHash: hash}); err != nil {
 			return err
 		}
 		return q.DeleteSessionsByUserID(ctx, user.ID)

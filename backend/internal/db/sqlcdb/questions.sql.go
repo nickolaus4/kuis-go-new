@@ -33,22 +33,24 @@ func (q *Queries) ClearCorrectFlags(ctx context.Context, questionID uuid.UUID) e
 }
 
 const countQuestionsByChapter = `-- name: CountQuestionsByChapter :many
-SELECT difficulty,
+SELECT chapter_id,
+       difficulty,
        count(*) AS total,
        count(*) FILTER (WHERE is_published) AS published
 FROM questions
-WHERE chapter_id = $1 AND archived_at IS NULL
-GROUP BY difficulty
+WHERE chapter_id = ANY($1::uuid[]) AND archived_at IS NULL
+GROUP BY chapter_id, difficulty
 `
 
 type CountQuestionsByChapterRow struct {
+	ChapterID  uuid.UUID
 	Difficulty string
 	Total      int64
 	Published  int64
 }
 
-func (q *Queries) CountQuestionsByChapter(ctx context.Context, chapterID uuid.UUID) ([]CountQuestionsByChapterRow, error) {
-	rows, err := q.db.Query(ctx, countQuestionsByChapter, chapterID)
+func (q *Queries) CountQuestionsByChapter(ctx context.Context, chapterIds []uuid.UUID) ([]CountQuestionsByChapterRow, error) {
+	rows, err := q.db.Query(ctx, countQuestionsByChapter, chapterIds)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +58,12 @@ func (q *Queries) CountQuestionsByChapter(ctx context.Context, chapterID uuid.UU
 	items := []CountQuestionsByChapterRow{}
 	for rows.Next() {
 		var i CountQuestionsByChapterRow
-		if err := rows.Scan(&i.Difficulty, &i.Total, &i.Published); err != nil {
+		if err := rows.Scan(
+			&i.ChapterID,
+			&i.Difficulty,
+			&i.Total,
+			&i.Published,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

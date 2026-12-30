@@ -433,8 +433,8 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 | [ ] T-201 | DB | Tabel `grades` & `chapters` | T-101 |
 | [x] T-202 | DB | Tabel `media_assets`, `questions`, `question_options` | T-201 |
 | [x] T-203 | Backend | Normalisasi YouTube video ID + fixture bersama | T-004 |
-| [ ] T-204 | Backend | Integrasi SeaweedFS: unggah & sajikan gambar | T-102, T-202 |
-| [ ] T-205 | Backend | CRUD admin bab | T-102, T-202, T-203 |
+| [x] T-204 | Backend | Integrasi SeaweedFS: unggah & sajikan gambar | T-102, T-202 |
+| [x] T-205 | Backend | CRUD admin bab | T-102, T-202, T-203 |
 | [ ] T-206 | Backend | CRUD admin soal & opsi jawaban | T-204, T-205 |
 | [ ] T-207 | Backend | Seeder data contoh (development) | T-103, T-206 |
 | **Fase 3: Admin UI Konten** | | | |
@@ -1015,7 +1015,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-204 · Backend · Integrasi SeaweedFS: unggah & sajikan gambar
+### [x] T-204 · Backend · Integrasi SeaweedFS: unggah & sajikan gambar
 
 **Dependensi:** T-102, T-202  ·  **Asal:** item diskusi **#7**
 
@@ -1045,7 +1045,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-205 · Backend · CRUD admin bab
+### [x] T-205 · Backend · CRUD admin bab
 
 **Dependensi:** T-102, T-202, T-203  ·  **Asal:** item diskusi **#8** (bagian bab)
 

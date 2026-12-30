@@ -60,9 +60,10 @@ UPDATE question_options SET is_correct = FALSE WHERE question_id = $1 AND is_cor
 DELETE FROM question_options WHERE id = $1 AND question_id = $2;
 
 -- name: CountQuestionsByChapter :many
-SELECT difficulty,
+SELECT chapter_id,
+       difficulty,
        count(*) AS total,
        count(*) FILTER (WHERE is_published) AS published
 FROM questions
-WHERE chapter_id = $1 AND archived_at IS NULL
-GROUP BY difficulty;
+WHERE chapter_id = ANY(sqlc.arg(chapter_ids)::uuid[]) AND archived_at IS NULL
+GROUP BY chapter_id, difficulty;
