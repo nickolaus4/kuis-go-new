@@ -17,6 +17,7 @@ import (
 	"mathsmp/backend/internal/content"
 	"mathsmp/backend/internal/db/sqlcdb"
 	"mathsmp/backend/internal/media"
+	"mathsmp/backend/internal/practice"
 	"mathsmp/backend/internal/storage"
 	"mathsmp/backend/internal/testutil"
 )
@@ -61,10 +62,11 @@ func newAdminApp(t *testing.T) *adminApp {
 	testutil.TruncateAll(t, pool)
 	svc := auth.NewService(pool, time.Hour)
 	h, err := New(Deps{
-		Logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Auth:    auth.NewHandler(svc, false, 100),
-		Media:   media.NewHandler(sqlcdb.New(pool), storage.NewMemory(), 0),
-		Content: content.NewHandler(pool),
+		Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Auth:     auth.NewHandler(svc, false, 100),
+		Media:    media.NewHandler(sqlcdb.New(pool), storage.NewMemory(), 0),
+		Content:  content.NewHandler(pool),
+		Practice: practice.NewHandler(pool),
 	})
 	if err != nil {
 		t.Fatal(err)

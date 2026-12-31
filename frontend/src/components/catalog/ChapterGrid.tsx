@@ -13,7 +13,13 @@ export type CatalogChapter = {
   question_counts: { EASY: number; MEDIUM: number; HOTS: number; total: number };
 };
 
-export function ChapterGrid({ chapters }: { chapters: CatalogChapter[] }) {
+export function ChapterGrid({
+  chapters,
+  bestScores = {},
+}: {
+  chapters: CatalogChapter[];
+  bestScores?: Record<string, number>;
+}) {
   const [query, setQuery] = useState("");
   const [videoOnly, setVideoOnly] = useState(false);
   const needle = query.trim().toLowerCase();
@@ -65,6 +71,11 @@ export function ChapterGrid({ chapters }: { chapters: CatalogChapter[] }) {
                     )}
                   </p>
                   <h2 className="font-bold break-words text-slate-900">{c.title}</h2>
+                  {bestScores[c.id] !== undefined && (
+                    <p>
+                      <Badge tone="success">Skor terbaik {bestScores[c.id]}</Badge>
+                    </p>
+                  )}
                   <p>
                     <Badge tone="primary">
                       Mudah {c.question_counts.EASY} · Sedang {c.question_counts.MEDIUM} · HOTS{" "}

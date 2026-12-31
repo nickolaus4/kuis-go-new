@@ -439,7 +439,7 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 | [x] T-207 | Backend | Seeder data contoh (development) | T-103, T-206 |
 | **Fase 3: Admin UI Konten** | | | |
 | [x] T-301 | UI | Renderer Markdown + KaTeX + gambar | T-104, T-204 |
-| [ ] T-302 | UI | Komponen YouTube embed + normalisasi sisi klien | T-104, T-203 |
+| [x] T-302 | UI | Komponen YouTube embed + normalisasi sisi klien | T-104, T-203 |
 | [x] T-303 | UI | Panel admin: dasbor dasar & manajemen bab | T-106, T-205, T-301, T-302 |
 | [x] T-304 | UI | Panel admin: bank soal, form soal, unggah gambar | T-206, T-207, T-303 |
 | [x] T-305 | UI | Live preview soal/materi + toolbar rumus | T-304 |
@@ -448,13 +448,13 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 | [x] T-402 | UI | Pemilihan kelas & bab | T-106, T-401 |
 | [x] T-403 | UI | Halaman bab: ringkasan konsep & video singkat | T-301, T-302, T-402 |
 | **Fase 5: Latihan, Penilaian & Progres** | | | |
-| [ ] T-501 | DB | Tabel `quiz_attempts`, `attempt_answers`, `user_chapter_progress` | T-202 |
-| [ ] T-502 | Backend | Sesi latihan: mulai, ambil, simpan jawaban | T-401, T-501 |
-| [ ] T-503 | Backend | Submit, penilaian otomatis & pembaruan progres | T-206, T-502 |
-| [ ] T-504 | Backend | Pembahasan, rekap progres & riwayat | T-503 |
-| [ ] T-505 | UI | Mulai latihan & player soal interaktif | T-305, T-403, T-503 |
-| [ ] T-506 | UI | Hasil, pembahasan instan & video pembahasan | T-504, T-505 |
-| [ ] T-507 | UI | Dasbor progres & akurasi per bab | T-402, T-504 |
+| [x] T-501 | DB | Tabel `quiz_attempts`, `attempt_answers`, `user_chapter_progress` | T-202 |
+| [x] T-502 | Backend | Sesi latihan: mulai, ambil, simpan jawaban | T-401, T-501 |
+| [x] T-503 | Backend | Submit, penilaian otomatis & pembaruan progres | T-206, T-502 |
+| [x] T-504 | Backend | Pembahasan, rekap progres & riwayat | T-503 |
+| [x] T-505 | UI | Mulai latihan & player soal interaktif | T-305, T-403, T-503 |
+| [x] T-506 | UI | Hasil, pembahasan instan & video pembahasan | T-504, T-505 |
+| [x] T-507 | UI | Dasbor progres & akurasi per bab | T-402, T-504 |
 | **Fase 6: Operasional Admin & Freemium (tambahan)** | | | |
 | [ ] T-601 | Backend | Statistik admin, manajemen siswa, akun mandiri siswa | T-504 |
 | [ ] T-602 | UI | Dasbor statistik, halaman siswa (admin), halaman akun (siswa) | T-303, T-601 |
@@ -1179,7 +1179,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ---
 
-### [ ] T-302 · UI · Komponen YouTube embed + normalisasi sisi klien
+### [x] T-302 · UI · Komponen YouTube embed + normalisasi sisi klien
 
 **Dependensi:** T-104, T-203  ·  **Asal:** item diskusi **#14** & **#19** (komponen bersama)
 
@@ -1360,7 +1360,7 @@ CREATE TRIGGER question_options_set_updated_at BEFORE UPDATE ON question_options
 
 ## FASE 5 — LATIHAN, PENILAIAN & PROGRES
 
-### [ ] T-501 · DB · Tabel `quiz_attempts`, `attempt_answers`, `user_chapter_progress`
+### [x] T-501 · DB · Tabel `quiz_attempts`, `attempt_answers`, `user_chapter_progress`
 
 **Dependensi:** T-202  ·  **Asal:** item diskusi **#15** + **#20** (dipindah lebih awal)
 
@@ -1450,7 +1450,7 @@ ON CONFLICT (user_id, chapter_id) DO UPDATE SET
 
 ---
 
-### [ ] T-502 · Backend · Sesi latihan: mulai, ambil, simpan jawaban
+### [x] T-502 · Backend · Sesi latihan: mulai, ambil, simpan jawaban
 
 **Dependensi:** T-401, T-501  ·  **Asal:** item diskusi **#16** (bagian 1)
 
@@ -1487,7 +1487,7 @@ ON CONFLICT (user_id, chapter_id) DO UPDATE SET
 
 ---
 
-### [ ] T-503 · Backend · Submit, penilaian otomatis & pembaruan progres
+### [x] T-503 · Backend · Submit, penilaian otomatis & pembaruan progres
 
 **Dependensi:** T-206, T-502  ·  **Asal:** item diskusi **#16** (bagian 2) + **#18** (bagian pembaruan progres)
 
@@ -1517,7 +1517,7 @@ ON CONFLICT (user_id, chapter_id) DO UPDATE SET
 
 ---
 
-### [ ] T-504 · Backend · Pembahasan, rekap progres & riwayat
+### [x] T-504 · Backend · Pembahasan, rekap progres & riwayat
 
 **Dependensi:** T-503  ·  **Asal:** item diskusi **#18**
 
@@ -1545,7 +1545,7 @@ ON CONFLICT (user_id, chapter_id) DO UPDATE SET
 
 ---
 
-### [ ] T-505 · UI · Mulai latihan & player soal interaktif
+### [x] T-505 · UI · Mulai latihan & player soal interaktif
 
 **Dependensi:** T-305, T-403, T-503  ·  **Asal:** item diskusi **#17**
 
@@ -1585,7 +1585,7 @@ ON CONFLICT (user_id, chapter_id) DO UPDATE SET
 
 ---
 
-### [ ] T-506 · UI · Hasil, pembahasan instan & video pembahasan
+### [x] T-506 · UI · Hasil, pembahasan instan & video pembahasan
 
 **Dependensi:** T-504, T-505  ·  **Asal:** item diskusi **#19**
 
@@ -1614,7 +1614,7 @@ ON CONFLICT (user_id, chapter_id) DO UPDATE SET
 
 ---
 
-### [ ] T-507 · UI · Dasbor progres & akurasi per bab
+### [x] T-507 · UI · Dasbor progres & akurasi per bab
 
 **Dependensi:** T-402, T-504  ·  **Asal:** item diskusi **#21**
 

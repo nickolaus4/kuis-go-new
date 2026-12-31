@@ -1,7 +1,7 @@
 -- =====================================================================
 -- MathSMP — ROLLBACK penuh: menghapus SEMUA tabel & data aplikasi.
 -- Dibuat otomatis dari backend/migrations (`make db-export`).
--- Hanya berjalan jika database berada di versi 4 (000004_media_questions).
+-- Hanya berjalan jika database berada di versi 5 (000005_practice).
 -- =====================================================================
 
 BEGIN;
@@ -10,11 +10,16 @@ DO $guard$
 DECLARE v bigint;
 BEGIN
   SELECT version INTO v FROM schema_migrations LIMIT 1;
-  IF v IS DISTINCT FROM 4 THEN
-    RAISE EXCEPTION 'File ini untuk database versi 4, versi saat ini: %.', coalesce(v::text, 'kosong');
+  IF v IS DISTINCT FROM 5 THEN
+    RAISE EXCEPTION 'File ini untuk database versi 5, versi saat ini: %.', coalesce(v::text, 'kosong');
   END IF;
 END
 $guard$;
+
+-- 000005_practice (down)
+DROP TABLE IF EXISTS user_chapter_progress;
+DROP TABLE IF EXISTS attempt_answers;
+DROP TABLE IF EXISTS quiz_attempts;
 
 -- 000004_media_questions (down)
 DROP TABLE question_options;

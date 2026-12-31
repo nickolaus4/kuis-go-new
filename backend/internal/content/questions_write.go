@@ -2,15 +2,26 @@ package content
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/db/sqlcdb"
 	"mathsmp/backend/internal/httpx"
 )
+
+// optionInUse memetakan pelanggaran FK attempt_answers (RESTRICT: 23001 di PostgreSQL 18, 23503 sebelumnya).
+func optionInUse(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && (pgErr.Code == "23503" || pgErr.Code == "23001") {
+		return httpx.Conflict("OPTION_IN_USE", "Opsi ini sudah pernah dipilih siswa sehingga tidak dapat dihapus. Ubah teksnya atau arsipkan soal.")
+	}
+	return err
+}
 
 // saveOptions menyamakan opsi di database dengan masukan; urutan array menentukan position.
 func saveOptions(ctx context.Context, q *sqlcdb.Queries, questionID uuid.UUID, options []optionInput) error {
@@ -31,7 +42,7 @@ func saveOptions(ctx context.Context, q *sqlcdb.Queries, questionID uuid.UUID, o
 	for _, o := range old {
 		if !keep[o.ID] {
 			if _, err := q.DeleteOption(ctx, sqlcdb.DeleteOptionParams{ID: o.ID, QuestionID: questionID}); err != nil {
-				return err
+				return optionInUse(err)
 			}
 		}
 	}

@@ -7,10 +7,11 @@ File di folder ini memungkinkan Anda menyiapkan database **tanpa Go** (cukup `ps
 
 | File | Kapan dipakai | Hasil |
 |---|---|---|
-| `schema.sql` | Database **kosong** (baru) | Skema lengkap s.d. versi terbaru (saat ini **v4**) |
+| `schema.sql` | Database **kosong** (baru) | Skema lengkap s.d. versi terbaru (saat ini **v5**) |
 | `upgrade/000001_ke_000002.sql` | Database dari **Fase 0** (versi 1, sudah `make migrate-up` sebelumnya) | Menambah tabel `users` & `sessions` → versi 2 |
 | `upgrade/000002_ke_000003.sql` | Database versi 2 | Tabel `grades` & `chapters` |
 | `upgrade/000003_ke_000004.sql` | Database versi 3 | Tabel media, soal, opsi |
+| `upgrade/000004_ke_000005.sql` | Database versi 4 | Tabel latihan & progres |
 | `seed_dev.sql` | Setelah skema terpasang, **khusus development** | Akun contoh (lihat di bawah) |
 | `rollback.sql` | Ingin mengosongkan database (development) | **Menghapus semua tabel & data aplikasi** |
 

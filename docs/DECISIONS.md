@@ -106,3 +106,9 @@ Format: **Konteks → Keputusan → Konsekuensi**.
 - **Konteks:** PLAN 7.1 melarang mulai sebelum dependensi selesai; T-302 menunggu cek manual pemutaran video.
 - **Keputusan:** Atas persetujuan pemilik, cek tersebut ditunda dan T-403 dikerjakan.
 - **Konsekuensi:** T-302 tetap belum dicentang sampai pemutaran video asli diverifikasi.
+
+## ADR-011 - Penyimpangan Fase 5
+
+- **Konteks:** T-504 menyebut `internal/progress/*`; T-505 menyebut `router.push`.
+- **Keputusan:** (1) Handler progres berada di `internal/practice`. (2) Perpindahan ke player/hasil memakai muat penuh (`window.location`) agar tidak ada state router yang basi.
+- **Konsekuensi:** Perpindahan halaman sedikit lebih lambat.

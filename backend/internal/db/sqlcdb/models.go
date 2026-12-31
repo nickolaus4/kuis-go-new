@@ -9,7 +9,17 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type AttemptAnswer struct {
+	AttemptID        uuid.UUID
+	QuestionID       uuid.UUID
+	Position         int16
+	SelectedOptionID uuid.NullUUID
+	IsCorrect        *bool
+	AnsweredAt       *time.Time
+}
 
 type Chapter struct {
 	ID             uuid.UUID
@@ -70,6 +80,21 @@ type QuestionOption struct {
 	UpdatedAt  time.Time
 }
 
+type QuizAttempt struct {
+	ID               uuid.UUID
+	UserID           uuid.UUID
+	ChapterID        uuid.UUID
+	DifficultyMode   string
+	Status           string
+	TotalQuestions   int16
+	CorrectCount     *int16
+	Score            *int16
+	TimeLimitSeconds *int32
+	StartedAt        time.Time
+	ExpiresAt        *time.Time
+	CompletedAt      *time.Time
+}
+
 type Session struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID
@@ -93,4 +118,17 @@ type User struct {
 	LastLoginAt       *time.Time
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+}
+
+type UserChapterProgress struct {
+	UserID        uuid.UUID
+	ChapterID     uuid.UUID
+	BestScore     int16
+	LastScore     int16
+	AttemptsCount int32
+	TotalCorrect  int32
+	TotalAnswered int32
+	AccuracyPct   pgtype.Numeric
+	LastAttemptAt time.Time
+	UpdatedAt     time.Time
 }

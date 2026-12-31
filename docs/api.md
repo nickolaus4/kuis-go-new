@@ -92,6 +92,23 @@ Hanya bab terbit dan tidak diarsipkan; hitungan hanya soal terbit. Tidak memuat 
 | GET | `/api/v1/grades/{gradeId}/chapters` | login | T-401 | `200 {data:[{id,title,sort_order,has_video,question_counts:{EASY,MEDIUM,HOTS,total}}]}`; kelas di luar 7–9 `404`; `401` |
 | GET | `/api/v1/chapters/{id}` | login | T-401 | `200 {data:{id,grade_id,grade_name,title,summary_md,youtube_video_id,question_counts,prev_chapter:{id,title}\|null,next_chapter:{id,title}\|null}}`; draf/arsip `404`; `401` |
 
+### Latihan & progres (T-502 - T-504)
+
+Semua butuh login (STUDENT atau ADMIN). Attempt milik orang lain dijawab `404`.
+
+| Method | Path | Task | Keterangan |
+|---|---|---|---|
+| POST | `/api/v1/attempts` | T-502 | `{chapter_id,difficulty_mode:EASY\|MEDIUM\|HOTS\|MIXED,question_count?:5..20,timed?}` -> `201` payload attempt; `404` bab draf/arsip; `409 NO_QUESTIONS_AVAILABLE`; `422` |
+| GET | `/api/v1/attempts/{id}` | T-502 | Payload attempt tanpa kunci dan pembahasan |
+| PUT | `/api/v1/attempts/{id}/answers/{questionId}` | T-502 | `{selected_option_id:uuid\|null}` -> `200`; `409 ATTEMPT_ALREADY_SUBMITTED` / `ATTEMPT_EXPIRED` (toleransi 10 detik); `422` opsi soal lain |
+| POST | `/api/v1/attempts/{id}/submit` | T-503 | Tanpa body atau `{}` (field lain `400`); idempoten -> `{attempt_id,score,correct_count,total_questions,duration_seconds,progress:{best_score,last_score,accuracy_pct,attempts_count}}` |
+| GET | `/api/v1/attempts/{id}/review` | T-504 | `{attempt,chapter,items[]}` dengan kunci, `key_changed`, pembahasan; `409 ATTEMPT_NOT_SUBMITTED` |
+| GET | `/api/v1/me/attempts/active?chapter_id=` | T-502 | Attempt berjalan terbaru atau `null` |
+| GET | `/api/v1/me/attempts?chapter_id=&page=&page_size=` | T-504 | Riwayat `SUBMITTED`, terbaru dulu, `meta` paginasi |
+| GET | `/api/v1/me/progress` | T-504 | `{summary,chapters[],needs_review[],not_started[]}`; `needs_review` = skor terakhir < 70 |
+
+- `PUT /api/v1/admin/questions/{id}`: `409 OPTION_IN_USE` bila opsi yang dihapus sudah pernah dipilih siswa.
+
 ### Soal (T-206)
 
 | Method | Path | Akses | Task | Keterangan |

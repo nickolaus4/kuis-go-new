@@ -21,6 +21,7 @@ import (
 	"mathsmp/backend/internal/db/sqlcdb"
 	"mathsmp/backend/internal/logx"
 	"mathsmp/backend/internal/media"
+	"mathsmp/backend/internal/practice"
 	"mathsmp/backend/internal/server"
 	"mathsmp/backend/internal/storage"
 )
@@ -103,6 +104,7 @@ func run() error {
 		Auth:           auth.NewHandler(authSvc, cfg.CookieSecure, cfg.AuthRateLimitPerMinute),
 		Media:          media.NewHandler(sqlcdb.New(pool), store, cfg.MaxUploadBytes),
 		Content:        content.NewHandler(pool),
+		Practice:       practice.NewHandler(pool),
 		Logger:         log,
 		DB:             pool,
 		Storage:        store,

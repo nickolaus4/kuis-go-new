@@ -236,3 +236,29 @@ mengunduh modul Go dari `proxy.golang.org`. Karena itu:
 **Test** - `lint` (0 error, 1 warning lama), `typecheck`, `test` (65), `build` lulus. Playwright `chapter` + `catalog` desktop + mobile: 12/12.
 
 **Catatan** - Dikerjakan walau T-302 belum dicentang (ADR-010): pemutaran video asli masih perlu cek manual. E2E meninggalkan bab uji terarsip di database development.
+
+## 2026-12-31 - T-302 - Verifikasi manual video
+
+Pemutaran video diuji manual oleh pemilik: lulus. T-302 dicentang (menutup ADR-010).
+
+## 2026-12-31 - T-501 s.d. T-504 - Database & backend latihan
+
+**Perubahan** - migrasi `000005_practice`, `internal/practice/`, query latihan & progres, ekspor `database/`, `docs/api.md`.
+
+**Test** - `go vet`, `go test -p 1 ./...` lulus; `golangci-lint` 0 isu. `go test -race ./...` lulus sebelum tambahan assert terakhir di `submit_test.go` (tidak diulang).
+
+**Catatan** - Contoh skor 7/10 tidak diuji persis (bab seed hanya 6 soal); pembulatan diuji dengan 4/6, 2/6, 0/6.
+
+## 2026-12-31 - T-505 s.d. T-507 - UI latihan, hasil, progres
+
+**Perubahan** - `components/quiz/`, `components/progress/`, halaman `latihan/[attemptId]` (+ `hasil`), `/progres`, badge skor terbaik, `tests/e2e/practice.{spec,helpers}.ts`. Perbaikan: kumpulkan manual setelah auto-submit gagal tidak lagi ditolak.
+
+**Test** - `lint` (0 error, 1 warning lama), `typecheck`, `test` (65), `build` lulus. Playwright `practice` 10/10 (build produksi). Suite penuh 44/48 sebelum perbaikan test keyboard; 2 gagal keyboard sudah lulus, 2 `admin` `/dev/math` lulus di server dev. Di server dev, `admin` "kelola bab" mobile timeout (lulus di build produksi).
+
+**Catatan / belum diverifikasi**
+
+- E2E memakai siswa baru kelas 9, bukan `siswa8`.
+- Skenario dasbor diuji dengan skor 83 lalu 50 (bukan 50 lalu 90).
+- Filter kelas di `/progres` dan lipat nomor soal di mobile belum diuji otomatis.
+- Riwayat di `/progres` hanya 20 terbaru.
+- E2E meninggalkan data uji di database development.

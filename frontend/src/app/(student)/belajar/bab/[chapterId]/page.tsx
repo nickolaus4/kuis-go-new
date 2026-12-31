@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { MathContent } from "@/components/content/MathContent";
 import { YouTubeEmbed } from "@/components/content/YouTubeEmbed";
+import { StartPracticeForm } from "@/components/quiz/StartPracticeForm";
 import { Badge, Card } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { serverFetch } from "@/lib/api/server";
@@ -30,6 +31,9 @@ export default async function ChapterPage({ params }: PageProps<"/belajar/bab/[c
       if (err instanceof ApiError && err.status === 404) notFound();
       throw err;
     },
+  );
+  const active = await serverFetch<{ id: string } | null>(
+    `/me/attempts/active?chapter_id=${encodeURIComponent(chapterId)}`,
   );
   const { question_counts: counts, prev_chapter: prev, next_chapter: next } = chapter;
 
@@ -75,7 +79,12 @@ export default async function ChapterPage({ params }: PageProps<"/belajar/bab/[c
             Mudah {counts.EASY} · Sedang {counts.MEDIUM} · HOTS {counts.HOTS}
           </Badge>
         </p>
-        {/* Form mulai latihan diisi di T-505. */}
+        <StartPracticeForm
+          key={chapterId}
+          chapterId={chapterId}
+          counts={counts}
+          activeId={active?.id}
+        />
       </section>
 
       <nav aria-label="Navigasi bab" className="flex flex-col gap-3 sm:flex-row sm:justify-between">

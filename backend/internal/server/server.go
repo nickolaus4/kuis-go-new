@@ -14,6 +14,7 @@ import (
 	"mathsmp/backend/internal/content"
 	"mathsmp/backend/internal/httpx"
 	"mathsmp/backend/internal/media"
+	"mathsmp/backend/internal/practice"
 )
 
 // Pinger adalah dependensi yang bisa dicek kesiapannya (DB pool, object storage).
@@ -35,6 +36,8 @@ type Deps struct {
 	// Media dan Content boleh nil.
 	Media   *media.Handler
 	Content *content.Handler
+	// Practice boleh nil.
+	Practice *practice.Handler
 }
 
 // New membuat http.Handler aplikasi.
@@ -66,6 +69,9 @@ func New(d Deps) (*gin.Engine, error) {
 		admin := d.Auth.Register(api)
 		if d.Media != nil {
 			admin.POST("/media", httpx.H(d.Media.Upload))
+		}
+		if d.Practice != nil {
+			d.Practice.Register(api.Group("", auth.RequireAuth))
 		}
 		if d.Content != nil {
 			d.Content.Register(admin)
