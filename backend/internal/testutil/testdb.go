@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"mathsmp/backend/internal/dbreset"
 	"mathsmp/backend/internal/migrate"
 	"mathsmp/backend/migrations"
 )
@@ -27,9 +27,6 @@ var (
 	pool    *pgxpool.Pool
 	initErr error
 )
-
-// keepTables tidak dikosongkan oleh TruncateAll (tabel status & data referensi).
-var keepTables = map[string]bool{"schema_migrations": true, "grades": true}
 
 // DatabaseURL mengembalikan TEST_DATABASE_URL dan menggagalkan test jika kosong
 // atau jika nama database tidak berakhiran _test (mencegah menghapus DB development).
@@ -45,7 +42,7 @@ func DatabaseURL(t testing.TB) string {
 		t.Fatalf("TEST_DATABASE_URL tidak valid: %v", err)
 	}
 	if name := strings.TrimPrefix(u.Path, "/"); !strings.HasSuffix(name, "_test") {
-		t.Fatalf("TEST_DATABASE_URL harus menunjuk database berakhiran _test (didapat %q) — "+
+		t.Fatalf("TEST_DATABASE_URL harus menunjuk database berakhiran _test (didapat %q) ΓÇö "+
 			"pengaman agar test tidak menghapus database development", name)
 	}
 	return raw
@@ -93,25 +90,7 @@ func setup(dsn string) (*pgxpool.Pool, error) {
 // TruncateAll mengosongkan semua tabel aplikasi (kecuali tabel status & referensi).
 func TruncateAll(t testing.TB, p *pgxpool.Pool) {
 	t.Helper()
-	ctx := context.Background()
-	rows, err := p.Query(ctx, `SELECT tablename FROM pg_tables WHERE schemaname = 'public'`)
-	if err != nil {
-		t.Fatalf("daftar tabel: %v", err)
-	}
-	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		t.Fatalf("daftar tabel: %v", err)
-	}
-	var targets []string
-	for _, n := range names {
-		if !keepTables[n] {
-			targets = append(targets, pgx.Identifier{"public", n}.Sanitize())
-		}
-	}
-	if len(targets) == 0 {
-		return
-	}
-	if _, err := p.Exec(ctx, "TRUNCATE "+strings.Join(targets, ", ")+" RESTART IDENTITY CASCADE"); err != nil {
+	if err := dbreset.TruncateAll(context.Background(), p); err != nil {
 		t.Fatalf("truncate: %v", err)
 	}
 }

@@ -40,6 +40,8 @@ const usage = `Pemakaian:
   manage admin reset-password --email ...
   manage admin list
   manage seed dev
+  manage seed reset
+  manage seed load
 
 Flag global untuk migrate:
   -database URL   override DATABASE_URL`

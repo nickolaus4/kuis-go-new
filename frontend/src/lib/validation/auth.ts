@@ -10,7 +10,11 @@ export type LoginValues = z.output<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(2, "Nama minimal 2 karakter").max(100, "Nama maksimal 100 karakter"),
+    name: z
+      .string()
+      .trim()
+      .min(2, "Nama minimal 2 karakter")
+      .max(100, "Nama maksimal 100 karakter"),
     email,
     password: z
       .string()

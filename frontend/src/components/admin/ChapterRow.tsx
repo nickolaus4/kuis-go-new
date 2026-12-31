@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Button, buttonClasses, Card } from "@/components/ui";
+import { Badge, Button, buttonClasses, Card } from "@/components/ui";
 
 import { StatusBadge, type Chapter } from "./shared";
 
@@ -27,7 +27,7 @@ export function ChapterRow({
     <Card className="flex flex-wrap items-center justify-between gap-3 p-3">
       <div className="min-w-0">
         <p className="font-semibold break-words">
-          {number}. {ch.title} <StatusBadge item={ch} />
+          {number}. {ch.title} <StatusBadge item={ch} /> {ch.is_premium && <Badge>Premium</Badge>}
         </p>
         <p className="text-sm text-slate-600">
           Soal terbit: Mudah {by.EASY} · Sedang {by.MEDIUM} · HOTS {by.HOTS}

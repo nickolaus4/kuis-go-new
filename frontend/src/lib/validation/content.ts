@@ -15,6 +15,7 @@ export const chapterSchema = z.object({
     .max(150, "judul harus 3–150 karakter"),
   summary_md: z.string().max(20000, "maksimal 20000 karakter"),
   youtube_input: video,
+  is_premium: z.boolean(),
 });
 
 export const questionSchema = z.object({

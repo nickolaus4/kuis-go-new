@@ -21,13 +21,13 @@ SELECT pg_advisory_xact_lock(hashtext('mathsmp.chapters'));
 SELECT * FROM chapters WHERE id = $1;
 
 -- name: CreateChapter :one
-INSERT INTO chapters (grade_id, title, sort_order, summary_md, youtube_video_id, created_by)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO chapters (grade_id, title, sort_order, summary_md, youtube_video_id, created_by, is_premium)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: UpdateChapter :one
 UPDATE chapters
-SET grade_id = $2, title = $3, sort_order = $4, summary_md = $5, youtube_video_id = $6
+SET grade_id = $2, title = $3, sort_order = $4, summary_md = $5, youtube_video_id = $6, is_premium = $7
 WHERE id = $1
 RETURNING *;
 

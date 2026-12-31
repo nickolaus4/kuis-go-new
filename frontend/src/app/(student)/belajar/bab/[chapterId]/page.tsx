@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { MathContent } from "@/components/content/MathContent";
 import { YouTubeEmbed } from "@/components/content/YouTubeEmbed";
 import { StartPracticeForm } from "@/components/quiz/StartPracticeForm";
-import { Badge, Card } from "@/components/ui";
+import { Badge, buttonClasses, Card } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { serverFetch } from "@/lib/api/server";
 
@@ -17,7 +17,8 @@ type Chapter = {
   grade_id: number;
   grade_name: string;
   title: string;
-  summary_md: string;
+  locked: boolean;
+  summary_md: string | null;
   youtube_video_id: string | null;
   question_counts: { EASY: number; MEDIUM: number; HOTS: number; total: number };
   prev_chapter: ChapterLink;
@@ -54,12 +55,22 @@ export default async function ChapterPage({ params }: PageProps<"/belajar/bab/[c
         {chapter.title}
       </h1>
 
-      <section className="space-y-3">
-        <h2 className="text-xl font-bold">Ringkasan Kilat</h2>
-        <Card>
-          <MathContent source={chapter.summary_md} variant="summary" />
+      {chapter.locked ? (
+        <Card className="space-y-3">
+          <h2 className="text-xl font-bold">🔒 Bab Premium</h2>
+          <p>Ringkasan, video, dan latihan bab ini khusus pengguna Premium.</p>
+          <Link href="/premium" className={buttonClasses()}>
+            Buka akses Premium
+          </Link>
         </Card>
-      </section>
+      ) : (
+        <section className="space-y-3">
+          <h2 className="text-xl font-bold">Ringkasan Kilat</h2>
+          <Card>
+            <MathContent source={chapter.summary_md ?? ""} variant="summary" />
+          </Card>
+        </section>
+      )}
 
       {chapter.youtube_video_id && (
         <section className="space-y-3">
@@ -79,12 +90,20 @@ export default async function ChapterPage({ params }: PageProps<"/belajar/bab/[c
             Mudah {counts.EASY} · Sedang {counts.MEDIUM} · HOTS {counts.HOTS}
           </Badge>
         </p>
-        <StartPracticeForm
-          key={chapterId}
-          chapterId={chapterId}
-          counts={counts}
-          activeId={active?.id}
-        />
+        {!chapter.locked ? (
+          <StartPracticeForm
+            key={chapterId}
+            chapterId={chapterId}
+            counts={counts}
+            activeId={active?.id}
+          />
+        ) : (
+          active && (
+            <Link href={`/latihan/${active.id}`} className={buttonClasses("secondary")}>
+              Lanjutkan latihan
+            </Link>
+          )
+        )}
       </section>
 
       <nav aria-label="Navigasi bab" className="flex flex-col gap-3 sm:flex-row sm:justify-between">

@@ -12,7 +12,7 @@ import (
 )
 
 const listCatalogChapters = `-- name: ListCatalogChapters :many
-SELECT c.id, c.title, c.sort_order,
+SELECT c.id, c.title, c.sort_order, c.is_premium,
        (c.youtube_video_id IS NOT NULL)::boolean AS has_video,
        count(q.id) FILTER (WHERE q.difficulty = 'EASY') AS easy,
        count(q.id) FILTER (WHERE q.difficulty = 'MEDIUM') AS medium,
@@ -29,6 +29,7 @@ type ListCatalogChaptersRow struct {
 	ID        uuid.UUID
 	Title     string
 	SortOrder int32
+	IsPremium bool
 	HasVideo  bool
 	Easy      int64
 	Medium    int64
@@ -50,6 +51,7 @@ func (q *Queries) ListCatalogChapters(ctx context.Context, gradeID int16) ([]Lis
 			&i.ID,
 			&i.Title,
 			&i.SortOrder,
+			&i.IsPremium,
 			&i.HasVideo,
 			&i.Easy,
 			&i.Medium,

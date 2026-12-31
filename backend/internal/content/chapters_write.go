@@ -19,6 +19,7 @@ type chapterInput struct {
 	Title        string  `json:"title"`
 	SummaryMd    string  `json:"summary_md"`
 	YoutubeInput *string `json:"youtube_input"`
+	IsPremium    *bool   `json:"is_premium"`
 }
 
 func bindChapter(c *gin.Context) (in chapterInput, videoID *string, err error) {
@@ -70,6 +71,7 @@ func (h *Handler) create(c *gin.Context) error {
 		ch, err = q.CreateChapter(ctx, sqlcdb.CreateChapterParams{
 			GradeID: *in.GradeID, Title: in.Title, SortOrder: last + 1,
 			SummaryMd: in.SummaryMd, YoutubeVideoID: videoID, CreatedBy: author,
+			IsPremium: in.IsPremium != nil && *in.IsPremium,
 		})
 		return err
 	})
@@ -103,6 +105,11 @@ func (h *Handler) update(c *gin.Context) error {
 			}
 		}
 		order := old.SortOrder
+		// Field yang tidak dikirim tidak boleh membuka kunci bab.
+		isPremium := old.IsPremium
+		if in.IsPremium != nil {
+			isPremium = *in.IsPremium
+		}
 		if *in.GradeID != old.GradeID {
 			last, err := q.MaxChapterSortOrder(ctx, *in.GradeID)
 			if err != nil {
@@ -112,7 +119,7 @@ func (h *Handler) update(c *gin.Context) error {
 		}
 		ch, err = q.UpdateChapter(ctx, sqlcdb.UpdateChapterParams{
 			ID: id, GradeID: *in.GradeID, Title: in.Title, SortOrder: order,
-			SummaryMd: in.SummaryMd, YoutubeVideoID: videoID,
+			SummaryMd: in.SummaryMd, YoutubeVideoID: videoID, IsPremium: isPremium,
 		})
 		return err
 	})

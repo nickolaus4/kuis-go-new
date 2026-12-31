@@ -14,6 +14,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"mathsmp/backend/internal/admin"
 	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/config"
 	"mathsmp/backend/internal/content"
@@ -105,6 +106,7 @@ func run() error {
 		Media:          media.NewHandler(sqlcdb.New(pool), store, cfg.MaxUploadBytes),
 		Content:        content.NewHandler(pool),
 		Practice:       practice.NewHandler(pool),
+		Admin:          admin.NewHandler(pool),
 		Logger:         log,
 		DB:             pool,
 		Storage:        store,

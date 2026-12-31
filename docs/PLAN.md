@@ -456,10 +456,10 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 | [x] T-506 | UI | Hasil, pembahasan instan & video pembahasan | T-504, T-505 |
 | [x] T-507 | UI | Dasbor progres & akurasi per bab | T-402, T-504 |
 | **Fase 6: Operasional Admin & Freemium (tambahan)** | | | |
-| [ ] T-601 | Backend | Statistik admin, manajemen siswa, akun mandiri siswa | T-504 |
-| [ ] T-602 | UI | Dasbor statistik, halaman siswa (admin), halaman akun (siswa) | T-303, T-601 |
-| [ ] T-603 | DB+Backend | Bab premium & akses premium manual | T-601 |
-| [ ] T-604 | UI | Tampilan terkunci, halaman premium, kelola premium | T-507, T-602, T-603 |
+| [x] T-601 | Backend | Statistik admin, manajemen siswa, akun mandiri siswa | T-504 |
+| [x] T-602 | UI | Dasbor statistik, halaman siswa (admin), halaman akun (siswa) | T-303, T-601 |
+| [x] T-603 | DB+Backend | Bab premium & akses premium manual | T-601 |
+| [x] T-604 | UI | Tampilan terkunci, halaman premium, kelola premium | T-507, T-602, T-603 |
 | **Fase 7: Hardening & Rilis** | | | |
 | [ ] T-701 | Backend+UI | Hardening keamanan, aksesibilitas & kinerja | T-604 |
 | [ ] T-702 | Test | Suite E2E alur lengkap (regresi) | T-701 |
@@ -1643,7 +1643,7 @@ ON CONFLICT (user_id, chapter_id) DO UPDATE SET
 
 ## FASE 6 — OPERASIONAL ADMIN & FREEMIUM (TAMBAHAN HASIL REVIEW)
 
-### [ ] T-601 · Backend · Statistik admin, manajemen siswa, akun mandiri siswa
+### [x] T-601 · Backend · Statistik admin, manajemen siswa, akun mandiri siswa
 
 **Dependensi:** T-504  ·  **Asal:** tambahan (diskusi: "Peran Anda: mengelola akun/pengguna", "Analitik performa")
 
@@ -1673,7 +1673,7 @@ ON CONFLICT (user_id, chapter_id) DO UPDATE SET
 
 ---
 
-### [ ] T-602 · UI · Dasbor statistik, halaman siswa (admin), halaman akun (siswa)
+### [x] T-602 · UI · Dasbor statistik, halaman siswa (admin), halaman akun (siswa)
 
 **Dependensi:** T-303, T-601  ·  **Asal:** tambahan
 
@@ -1694,7 +1694,7 @@ ON CONFLICT (user_id, chapter_id) DO UPDATE SET
 
 ---
 
-### [ ] T-603 · DB+Backend · Bab premium & akses premium manual
+### [x] T-603 · DB+Backend · Bab premium & akses premium manual
 
 **Dependensi:** T-601  ·  **Asal:** tambahan (model bisnis **freemium** dari diskusi)
 
@@ -1744,7 +1744,7 @@ CREATE INDEX premium_grants_user_idx ON premium_grants(user_id, ends_at) WHERE r
 
 ---
 
-### [ ] T-604 · UI · Tampilan terkunci, halaman premium, kelola premium
+### [x] T-604 · UI · Tampilan terkunci, halaman premium, kelola premium
 
 **Dependensi:** T-507, T-602, T-603  ·  **Asal:** tambahan
 
@@ -1801,7 +1801,7 @@ CREATE INDEX premium_grants_user_idx ON premium_grants(user_id, ends_at) WHERE r
 
 ---
 
-### [ ] T-702 · Test · Suite E2E alur lengkap (regresi)
+### [x] T-702 · Test · Suite E2E alur lengkap (regresi)
 
 **Dependensi:** T-701  ·  **Asal:** tambahan
 

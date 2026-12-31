@@ -109,6 +109,32 @@ Semua butuh login (STUDENT atau ADMIN). Attempt milik orang lain dijawab `404`.
 
 - `PUT /api/v1/admin/questions/{id}`: `409 OPTION_IN_USE` bila opsi yang dihapus sudah pernah dipilih siswa.
 
+### Admin siswa & akun mandiri (T-601)
+
+| Method | Path | Akses | Keterangan |
+|---|---|---|---|
+| GET | `/api/v1/admin/stats` | admin | `{students_total,students_active_7d,attempts_7d,chapters:{published,draft},questions:{published,draft,by_grade},hardest_questions}`. Aktif 7 hari = login, daftar, atau mulai latihan. `by_grade` termasuk draf |
+| GET | `/api/v1/admin/students` | admin | Query `q`, `grade=7..9`, `status=active\|inactive`, `page`, `page_size` (maks 100); `422` |
+| GET | `/api/v1/admin/students/{id}` | admin | `{student,progress,attempts}` (20 terakhir); bukan siswa `404` |
+| PATCH | `/api/v1/admin/students/{id}` | admin | `{is_active?,grade_level?}`; nonaktif menghapus semua sesi; `404`, `422` |
+| POST | `/api/v1/admin/students/{id}/reset-password` | admin | `{temporary_password}` sekali; semua sesi dihapus; `404` |
+| PATCH | `/api/v1/me` | login | `{name?,grade_level?}` (kelas hanya siswa); `422` |
+| PUT | `/api/v1/me/password` | login | `{current_password,new_password}`; sesi lain dihapus; `422`, `429` |
+
+### Premium (T-603)
+
+| Method | Path | Akses | Keterangan |
+|---|---|---|---|
+| POST | `/api/v1/admin/students/{id}/premium` | admin | `{months: 1..12, note?}` (note maks. 500) → `200` detail siswa. Masa premium menumpuk. `404`, `422` |
+| DELETE | `/api/v1/admin/students/{id}/premium/{grantId}` | admin | Cabut grant → `200` detail siswa; `404` |
+
+- Detail siswa menambah `premium_grants:[{id, starts_at, ends_at, note, revoked_at, created_at}]`.
+- `GET /auth/me` menambah `premium:{active, ends_at}`. ADMIN: `active:true`, `ends_at:null`.
+- CRUD bab admin menerima/mengembalikan `is_premium`. Bila tidak dikirim: `false` saat buat, nilai lama saat ubah.
+- `GET /grades/{id}/chapters` menambah `is_premium`, `locked`.
+- `GET /chapters/{id}` terkunci: `200`, `locked:true`, `summary_md` dan `youtube_video_id` `null`.
+- `POST /attempts` di bab terkunci: `403 PREMIUM_REQUIRED`. Attempt berjalan tetap bisa disubmit dan direview.
+
 ### Soal (T-206)
 
 | Method | Path | Akses | Task | Keterangan |

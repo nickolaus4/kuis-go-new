@@ -34,6 +34,7 @@ type chapterDTO struct {
 	YoutubeVideoID *string        `json:"youtube_video_id"`
 	SortOrder      int32          `json:"sort_order"`
 	IsPublished    bool           `json:"is_published"`
+	IsPremium      bool           `json:"is_premium"`
 	ArchivedAt     *time.Time     `json:"archived_at"`
 	QuestionCounts questionCounts `json:"question_counts"`
 	CreatedAt      time.Time      `json:"created_at"`
@@ -68,7 +69,7 @@ func toDTOs(ctx context.Context, q *sqlcdb.Queries, chapters []sqlcdb.Chapter) (
 	for i, ch := range chapters {
 		out[i] = chapterDTO{
 			ID: ch.ID, GradeID: ch.GradeID, Title: ch.Title, SummaryMd: ch.SummaryMd,
-			YoutubeVideoID: ch.YoutubeVideoID, SortOrder: ch.SortOrder, IsPublished: ch.IsPublished,
+			YoutubeVideoID: ch.YoutubeVideoID, SortOrder: ch.SortOrder, IsPublished: ch.IsPublished, IsPremium: ch.IsPremium,
 			ArchivedAt: ch.ArchivedAt, QuestionCounts: counts[ch.ID],
 			CreatedAt: ch.CreatedAt.UTC(), UpdatedAt: ch.UpdatedAt.UTC(),
 		}

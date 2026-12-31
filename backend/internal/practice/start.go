@@ -9,6 +9,7 @@ import (
 	"mathsmp/backend/internal/db"
 	"mathsmp/backend/internal/db/sqlcdb"
 	"mathsmp/backend/internal/httpx"
+	"mathsmp/backend/internal/premium"
 )
 
 const (
@@ -45,6 +46,15 @@ func (h *Handler) start(c *gin.Context) error {
 		}
 		if !chapter.IsPublished || chapter.ArchivedAt != nil {
 			return httpx.NotFound()
+		}
+		if chapter.IsPremium {
+			status, err := premium.Of(ctx, q, userOf(c))
+			if err != nil {
+				return err
+			}
+			if !status.Active {
+				return httpx.NewError(http.StatusForbidden, "PREMIUM_REQUIRED", "Bab ini khusus pengguna Premium.")
+			}
 		}
 		questions, err := q.PickQuestions(ctx, pick)
 		if err != nil {

@@ -1,6 +1,7 @@
 package content
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strconv"
@@ -8,8 +9,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/db/sqlcdb"
 	"mathsmp/backend/internal/httpx"
+	"mathsmp/backend/internal/premium"
 )
 
 type catalogGrade struct {
@@ -30,6 +33,8 @@ type catalogChapter struct {
 	Title          string        `json:"title"`
 	SortOrder      int32         `json:"sort_order"`
 	HasVideo       bool          `json:"has_video"`
+	IsPremium      bool          `json:"is_premium"`
+	Locked         bool          `json:"locked"`
 	QuestionCounts catalogCounts `json:"question_counts"`
 }
 
@@ -43,7 +48,9 @@ type catalogDetail struct {
 	GradeID        int16         `json:"grade_id"`
 	GradeName      string        `json:"grade_name"`
 	Title          string        `json:"title"`
-	SummaryMd      string        `json:"summary_md"`
+	SummaryMd      *string       `json:"summary_md"`
+	IsPremium      bool          `json:"is_premium"`
+	Locked         bool          `json:"locked"`
 	YoutubeVideoID *string       `json:"youtube_video_id"`
 	QuestionCounts catalogCounts `json:"question_counts"`
 	Prev           *chapterLink  `json:"prev_chapter"`
@@ -72,6 +79,11 @@ func (h *Handler) catalogGrades(c *gin.Context) error {
 	return nil
 }
 
+func (h *Handler) premiumStatus(ctx context.Context, c *gin.Context) (premium.Status, error) {
+	user, _ := auth.CurrentUser(c)
+	return premium.Of(ctx, sqlcdb.New(h.pool), user)
+}
+
 func countsOf(r sqlcdb.ListCatalogChaptersRow) catalogCounts {
 	return catalogCounts{Easy: r.Easy, Medium: r.Medium, Hots: r.Hots, Total: r.Total}
 }
@@ -87,9 +99,13 @@ func (h *Handler) catalogChapters(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
+	status, err := h.premiumStatus(ctx, c)
+	if err != nil {
+		return err
+	}
 	out := make([]catalogChapter, len(rows))
 	for i, r := range rows {
-		out[i] = catalogChapter{r.ID, r.Title, r.SortOrder, r.HasVideo, countsOf(r)}
+		out[i] = catalogChapter{r.ID, r.Title, r.SortOrder, r.HasVideo, r.IsPremium, r.IsPremium && !status.Active, countsOf(r)}
 	}
 	httpx.OK(c, http.StatusOK, out)
 	return nil
@@ -121,8 +137,15 @@ func (h *Handler) catalogChapter(c *gin.Context) error {
 		return err
 	}
 	out := catalogDetail{
-		ID: ch.ID, GradeID: ch.GradeID, Title: ch.Title, SummaryMd: ch.SummaryMd,
-		YoutubeVideoID: ch.YoutubeVideoID, QuestionCounts: countsOf(rows[i]),
+		ID: ch.ID, GradeID: ch.GradeID, Title: ch.Title, IsPremium: ch.IsPremium,
+		QuestionCounts: countsOf(rows[i]),
+	}
+	status, err := h.premiumStatus(ctx, c)
+	if err != nil {
+		return err
+	}
+	if out.Locked = ch.IsPremium && !status.Active; !out.Locked {
+		out.SummaryMd, out.YoutubeVideoID = &ch.SummaryMd, ch.YoutubeVideoID
 	}
 	for _, g := range grades {
 		if g.ID == ch.GradeID {

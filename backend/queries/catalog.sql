@@ -7,7 +7,7 @@ ORDER BY g.sort_order;
 
 -- name: ListCatalogChapters :many
 -- Bab terbit satu kelas beserta hitungan soal terbit.
-SELECT c.id, c.title, c.sort_order,
+SELECT c.id, c.title, c.sort_order, c.is_premium,
        (c.youtube_video_id IS NOT NULL)::boolean AS has_video,
        count(q.id) FILTER (WHERE q.difficulty = 'EASY') AS easy,
        count(q.id) FILTER (WHERE q.difficulty = 'MEDIUM') AS medium,

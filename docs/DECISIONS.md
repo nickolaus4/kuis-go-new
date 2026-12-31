@@ -112,3 +112,9 @@ Format: **Konteks → Keputusan → Konsekuensi**.
 - **Konteks:** T-504 menyebut `internal/progress/*`; T-505 menyebut `router.push`.
 - **Keputusan:** (1) Handler progres berada di `internal/practice`. (2) Perpindahan ke player/hasil memakai muat penuh (`window.location`) agar tidak ada state router yang basi.
 - **Konsekuensi:** Perpindahan halaman sedikit lebih lambat.
+
+## ADR-012 - Seq Scan pada katalog dan daftar soal admin diterima
+
+- **Konteks:** T-701 melarang Seq Scan di tabel besar untuk query yang sering dipakai.
+- **Keputusan:** Tidak menambah index. Kedua query membaca sebagian besar `questions` (satu kelas, atau semua soal untuk total halaman), sehingga planner memilih Seq Scan.
+- **Konsekuensi:** 1-10 ms pada 5.000 soal. Tinjau ulang bila soal mencapai ratusan ribu.

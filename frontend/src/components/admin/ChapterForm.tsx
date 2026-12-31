@@ -5,7 +5,16 @@ import { useState } from "react";
 
 import { MathContent } from "@/components/content/MathContent";
 import { YouTubeEmbed } from "@/components/content/YouTubeEmbed";
-import { Alert, Button, FormField, Input, Select, Spinner, useToast } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  FormField,
+  Input,
+  Select,
+  Spinner,
+  useToast,
+} from "@/components/ui";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { chapterSchema, fieldErrors } from "@/lib/validation/content";
@@ -31,6 +40,7 @@ export function ChapterForm({ initial, grade = 7 }: { initial?: Chapter; grade?:
     title: initial?.title ?? "",
     summary_md: initial?.summary_md ?? "",
     youtube_input: initial?.youtube_video_id ?? "",
+    is_premium: initial?.is_premium ?? false,
   });
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -108,6 +118,12 @@ export function ChapterForm({ initial, grade = 7 }: { initial?: Chapter; grade?:
         value={values.youtube_input}
         onChange={(v) => set("youtube_input", v)}
         error={errors.youtube_input}
+      />
+      <Checkbox
+        id="is-premium"
+        label="Bab premium"
+        checked={values.is_premium}
+        onChange={(e) => set("is_premium", e.target.checked)}
       />
       <MathErrorPanel errors={mathErrors} />
       {mathErrors.length > 0 && (

@@ -14,7 +14,8 @@ import { SESSION_COOKIE, type User, type UserResponse } from "./types";
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   if (!(await cookies()).has(SESSION_COOKIE)) return null;
   try {
-    return (await serverFetch<UserResponse>("/auth/me")).user;
+    const res = await serverFetch<UserResponse>("/auth/me");
+    return { ...res.user, premium: res.premium };
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) return null;
     throw err;

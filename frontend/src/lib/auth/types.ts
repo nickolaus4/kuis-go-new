@@ -9,6 +9,9 @@ export type User = {
   role: Role;
   grade_level: number | null;
   created_at: string;
+  premium?: Premium;
 };
 
-export type UserResponse = { user: User };
+export type Premium = { active: boolean; ends_at: string | null };
+
+export type UserResponse = { user: User; premium?: Premium };

@@ -1,9 +1,9 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"mathsmp/backend/internal/admin"
 	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/content"
 	"mathsmp/backend/internal/db/sqlcdb"
@@ -27,6 +28,7 @@ type adminApp struct {
 	app            http.Handler
 	pool           *pgxpool.Pool
 	admin, student string // header Cookie
+	logs           *bytes.Buffer
 }
 
 func (a *adminApp) send(req *http.Request, cookie string, want int) *httptest.ResponseRecorder {
@@ -61,17 +63,19 @@ func newAdminApp(t *testing.T) *adminApp {
 	pool := testutil.NewTestDB(t)
 	testutil.TruncateAll(t, pool)
 	svc := auth.NewService(pool, time.Hour)
+	logs := &bytes.Buffer{}
 	h, err := New(Deps{
-		Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Logger:   slog.New(slog.NewTextHandler(logs, nil)),
 		Auth:     auth.NewHandler(svc, false, 100),
 		Media:    media.NewHandler(sqlcdb.New(pool), storage.NewMemory(), 0),
 		Content:  content.NewHandler(pool),
 		Practice: practice.NewHandler(pool),
+		Admin:    admin.NewHandler(pool),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := &adminApp{t: t, app: h, pool: pool}
+	a := &adminApp{t: t, app: h, pool: pool, logs: logs}
 	session := func(w *httptest.ResponseRecorder) string {
 		c := w.Result().Cookies()[0]
 		return c.Name + "=" + c.Value

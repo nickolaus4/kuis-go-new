@@ -24,9 +24,9 @@ func (q *Queries) ArchiveChapter(ctx context.Context, id uuid.UUID) (int64, erro
 }
 
 const createChapter = `-- name: CreateChapter :one
-INSERT INTO chapters (grade_id, title, sort_order, summary_md, youtube_video_id, created_by)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at
+INSERT INTO chapters (grade_id, title, sort_order, summary_md, youtube_video_id, created_by, is_premium)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at, is_premium
 `
 
 type CreateChapterParams struct {
@@ -36,6 +36,7 @@ type CreateChapterParams struct {
 	SummaryMd      string
 	YoutubeVideoID *string
 	CreatedBy      uuid.NullUUID
+	IsPremium      bool
 }
 
 func (q *Queries) CreateChapter(ctx context.Context, arg CreateChapterParams) (Chapter, error) {
@@ -46,6 +47,7 @@ func (q *Queries) CreateChapter(ctx context.Context, arg CreateChapterParams) (C
 		arg.SummaryMd,
 		arg.YoutubeVideoID,
 		arg.CreatedBy,
+		arg.IsPremium,
 	)
 	var i Chapter
 	err := row.Scan(
@@ -60,12 +62,13 @@ func (q *Queries) CreateChapter(ctx context.Context, arg CreateChapterParams) (C
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsPremium,
 	)
 	return i, err
 }
 
 const getChapterByID = `-- name: GetChapterByID :one
-SELECT id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at FROM chapters WHERE id = $1
+SELECT id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at, is_premium FROM chapters WHERE id = $1
 `
 
 func (q *Queries) GetChapterByID(ctx context.Context, id uuid.UUID) (Chapter, error) {
@@ -83,6 +86,7 @@ func (q *Queries) GetChapterByID(ctx context.Context, id uuid.UUID) (Chapter, er
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsPremium,
 	)
 	return i, err
 }
@@ -112,7 +116,7 @@ func (q *Queries) ListActiveChapterIDsByGrade(ctx context.Context, gradeID int16
 }
 
 const listChaptersAdmin = `-- name: ListChaptersAdmin :many
-SELECT id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at FROM chapters
+SELECT id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at, is_premium FROM chapters
 WHERE ($1::smallint IS NULL OR grade_id = $1)
   AND ($2::text IS NULL OR title ILIKE '%' || $2 || '%')
   AND CASE $3::text
@@ -152,6 +156,7 @@ func (q *Queries) ListChaptersAdmin(ctx context.Context, arg ListChaptersAdminPa
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.IsPremium,
 		); err != nil {
 			return nil, err
 		}
@@ -225,7 +230,7 @@ func (q *Queries) RestoreChapter(ctx context.Context, arg RestoreChapterParams) 
 }
 
 const setChapterPublished = `-- name: SetChapterPublished :one
-UPDATE chapters SET is_published = $2 WHERE id = $1 AND archived_at IS NULL RETURNING id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at
+UPDATE chapters SET is_published = $2 WHERE id = $1 AND archived_at IS NULL RETURNING id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at, is_premium
 `
 
 type SetChapterPublishedParams struct {
@@ -248,15 +253,16 @@ func (q *Queries) SetChapterPublished(ctx context.Context, arg SetChapterPublish
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsPremium,
 	)
 	return i, err
 }
 
 const updateChapter = `-- name: UpdateChapter :one
 UPDATE chapters
-SET grade_id = $2, title = $3, sort_order = $4, summary_md = $5, youtube_video_id = $6
+SET grade_id = $2, title = $3, sort_order = $4, summary_md = $5, youtube_video_id = $6, is_premium = $7
 WHERE id = $1
-RETURNING id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at
+RETURNING id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published, archived_at, created_by, created_at, updated_at, is_premium
 `
 
 type UpdateChapterParams struct {
@@ -266,6 +272,7 @@ type UpdateChapterParams struct {
 	SortOrder      int32
 	SummaryMd      string
 	YoutubeVideoID *string
+	IsPremium      bool
 }
 
 func (q *Queries) UpdateChapter(ctx context.Context, arg UpdateChapterParams) (Chapter, error) {
@@ -276,6 +283,7 @@ func (q *Queries) UpdateChapter(ctx context.Context, arg UpdateChapterParams) (C
 		arg.SortOrder,
 		arg.SummaryMd,
 		arg.YoutubeVideoID,
+		arg.IsPremium,
 	)
 	var i Chapter
 	err := row.Scan(
@@ -290,6 +298,7 @@ func (q *Queries) UpdateChapter(ctx context.Context, arg UpdateChapterParams) (C
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsPremium,
 	)
 	return i, err
 }

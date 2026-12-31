@@ -109,6 +109,7 @@ services:
       args:
         BACKEND_INTERNAL_URL: http://backend:8080
         NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-MathSMP}
+        NEXT_PUBLIC_CONTACT_URL: ${NEXT_PUBLIC_CONTACT_URL:-}
     image: mathsmp-frontend:dev
     restart: unless-stopped
     environment:

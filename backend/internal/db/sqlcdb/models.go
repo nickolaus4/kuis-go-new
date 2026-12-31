@@ -33,6 +33,7 @@ type Chapter struct {
 	CreatedBy      uuid.NullUUID
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	IsPremium      bool
 }
 
 type Grade struct {
@@ -52,6 +53,17 @@ type MediaAsset struct {
 	Sha256           string
 	UploadedBy       uuid.NullUUID
 	CreatedAt        time.Time
+}
+
+type PremiumGrant struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	StartsAt  time.Time
+	EndsAt    time.Time
+	Note      string
+	GrantedBy uuid.NullUUID
+	RevokedAt *time.Time
+	CreatedAt time.Time
 }
 
 type Question struct {

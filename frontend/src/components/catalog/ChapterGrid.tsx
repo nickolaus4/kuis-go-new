@@ -10,6 +10,7 @@ export type CatalogChapter = {
   title: string;
   sort_order: number;
   has_video: boolean;
+  locked: boolean;
   question_counts: { EASY: number; MEDIUM: number; HOTS: number; total: number };
 };
 
@@ -71,6 +72,11 @@ export function ChapterGrid({
                     )}
                   </p>
                   <h2 className="font-bold break-words text-slate-900">{c.title}</h2>
+                  {c.locked && (
+                    <p>
+                      <Badge>🔒 Premium</Badge>
+                    </p>
+                  )}
                   {bestScores[c.id] !== undefined && (
                     <p>
                       <Badge tone="success">Skor terbaik {bestScores[c.id]}</Badge>

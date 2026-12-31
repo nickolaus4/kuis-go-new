@@ -262,3 +262,48 @@ Pemutaran video diuji manual oleh pemilik: lulus. T-302 dicentang (menutup ADR-0
 - Filter kelas di `/progres` dan lipat nomor soal di mobile belum diuji otomatis.
 - Riwayat di `/progres` hanya 20 terbaru.
 - E2E meninggalkan data uji di database development.
+
+## 2026-12-31 - T-601 & T-602 - Statistik, kelola siswa, akun mandiri
+
+**Perubahan** - `internal/admin/`, `internal/auth/account.go`, `queries/admin.sql`, `docs/api.md`; dasbor statistik, `/admin/siswa` (+ `[id]`), `/akun`, `tests/e2e/students.spec.ts`. `ConfirmDialog` memakai ID unik (`useId`).
+
+**Test** - `go vet`, `go test -p 1 -race ./...`, `golangci-lint` lulus (setelahnya hanya assert di `admin_test.go` ditambah; `TestAdminStudents` diulang, lulus). `lint` (0 error, 1 warning lama), `typecheck`, `test` (65), `build` lulus. Playwright suite penuh (build produksi) 48/50; 2 gagal = `/dev/math` yang memang 404 di produksi (lulus di server dev). `students.spec.ts` 2/2.
+
+**Catatan** - `make` tidak tersedia, perintah dijalankan langsung / via Docker. "Aktif 7 hari" = login, daftar, atau mulai latihan. E2E meninggalkan data uji di database development.
+## 2026-12-31 - T-603 - Bab premium & akses premium manual
+
+**Perubahan** - migrasi `000006_premium`, `internal/premium/`, `internal/admin/premium.go`, content/practice/auth, `database/`, `docs/api.md`, `server/premium_test.go`.
+
+**Test** - `go vet`, `go test -p 1 -race ./...`: hanya `TestPremium` gagal (asersi akhir bulan di test); setelah diperbaiki, paket `internal/server` lulus. `golangci-lint` 0 isu. Migrasi up-down-up lulus (`TestRealMigrationsUpDownUp`).
+
+**Belum diverifikasi** - `database/upgrade/000005_ke_000006.sql` belum dijalankan pada database.
+
+## 2026-12-31 - T-604 - Tampilan terkunci, halaman premium, kelola premium
+
+**Perubahan** - badge dan cuplikan bab terkunci, `/premium`, badge header, toggle `Bab premium`, `PremiumSection`, `NEXT_PUBLIC_CONTACT_URL` di Dockerfile/compose, `premium.spec.ts`.
+
+**Test** - lint 0 error, `tsc` lulus, unit 65/65, build lulus. Playwright produksi 47/52; `premium.spec.ts` diperbaiki lalu bersama `auth.spec.ts` 8/8. Sisa 2 gagal: `/dev/math` 404 di produksi (disengaja). `auth.spec.ts` desktop sempat gagal sekali (flaky).
+
+## 2026-12-31 - T-701 - Hardening keamanan, aksesibilitas & kinerja
+
+**Perubahan** - header keamanan produksi (`next.config.ts`), `manage seed load`, `tests/load/practice.js`, `server/security_test.go`, `tests/e2e/a11y.spec.ts` (+ `@axe-core/playwright`), warna `success` digelapkan (kontras), `golang.org/x/net` v0.64.0 dan `quic-go` v0.59.1.
+
+**Test**
+- `go vet`, `go test -p 1 -race ./...` lulus; `golangci-lint` 0 isu; `govulncheck` 0 kerentanan terpanggil.
+- `pnpm audit --prod`: 1 low (KaTeX, GHSA-238p-pmpm-9mq7), tanpa high/critical.
+- lint 0 error, `tsc`, unit 65/65, build lulus. Keempat header tampil di `curl -I`.
+- Playwright produksi 52/54; 2 gagal = `/dev/math` 404 di produksi (disengaja).
+- k6 (50 VU, 2 menit): p95 34,77 ms, error 0%, 14.450 request.
+- EXPLAIN (5.000 soal): pilih soal memakai `questions_active_idx` (0,9 ms), hitung per bab `questions_chapter_idx` (0,2 ms), submit index (1,2 ms), progres index (0,3 ms). Seq Scan pada `questions`: katalog (1,4 ms) dan daftar soal admin (9,7 ms), lihat ADR-012.
+
+**Belum diverifikasi** - pemutaran video YouTube asli di bawah CSP (test memakai placeholder). T-701 belum dicentang.
+## 2026-12-31 - T-702 - Suite E2E alur lengkap
+
+**Perubahan** - `tests/e2e/full-flow.spec.ts` (bab diarsipkan di akhir agar tidak mengganggu `catalog.spec`), `make e2e-reset` (`manage seed reset`, ditolak jika `APP_ENV=production`), paket `internal/dbreset` (dipakai juga oleh `testutil.TruncateAll`), trace `retain-on-failure`, test `/dev/math` di-skip pada build produksi.
+
+**Test**
+- 3 run berturut-turut (reset tiap run): 54 lulus, 2 skip (`/dev/math`), 4,6-4,7 menit.
+- Kegagalan sengaja: trace dan screenshot tersimpan di `playwright-report/data`.
+- `go vet`, `golangci-lint` 0 isu, `go test -p 1 -race ./...` lulus. `tsc` lulus.
+- Dijalankan tanpa `make` (perintah setara) pada DB terpisah `mathsmp_e2e`; DB development tidak disentuh.
+- Run Go sebelumnya sempat gagal di paket `auth` (diduga dua proses test berbagi `mathsmp_test`); run ulang lulus.

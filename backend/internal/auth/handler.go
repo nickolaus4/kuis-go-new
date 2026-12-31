@@ -13,6 +13,7 @@ import (
 
 	"mathsmp/backend/internal/db/sqlcdb"
 	"mathsmp/backend/internal/httpx"
+	"mathsmp/backend/internal/premium"
 )
 
 // CookieName adalah nama cookie sesi (samakan dengan SESSION_COOKIE di frontend).
@@ -47,8 +48,19 @@ func (h *Handler) Register(api *gin.RouterGroup) *gin.RouterGroup {
 	g.POST("/logout", httpx.H(h.logout))
 	g.GET("/me", RequireAuth, func(c *gin.Context) {
 		user, _ := CurrentUser(c)
-		httpx.OK(c, http.StatusOK, userResponse(user))
+		ctx, cancel := context.WithTimeout(c.Request.Context(), queryTimeout)
+		defer cancel()
+		status, err := premium.Of(ctx, sqlcdb.New(h.svc.pool), user)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		res := userResponse(user)
+		res["premium"] = status
+		httpx.OK(c, http.StatusOK, res)
 	})
+	api.PATCH("/me", RequireAuth, httpx.H(h.updateMe))
+	api.PUT("/me/password", RequireAuth, httpx.H(h.changePassword))
 
 	admin := api.Group("/admin", RequireAuth, RequireRole(RoleAdmin))
 	admin.GET("/ping", func(c *gin.Context) { httpx.OK(c, http.StatusOK, gin.H{"ok": true}) })

@@ -15,6 +15,7 @@ import { NavLink } from "./NavLink";
 const NAV = [
   { href: "/belajar", label: "Belajar" },
   { href: "/progres", label: "Progres" },
+  { href: "/akun", label: "Akun" },
 ];
 
 const linkBase =
@@ -48,6 +49,7 @@ export function StudentShell({ user, children }: { user: User; children: ReactNo
           <div className="hidden items-center gap-3 md:flex" data-testid="user-menu">
             <span className="text-sm font-semibold text-slate-800">{user.name}</span>
             {user.grade_level && <Badge tone="primary">{gradeLabel(user.grade_level)}</Badge>}
+            {user.premium?.active && <Badge tone="success">Premium</Badge>}
             <LogoutButton redirectTo={STUDENT_LOGIN} />
           </div>
 
@@ -69,6 +71,7 @@ export function StudentShell({ user, children }: { user: User; children: ReactNo
           <p className="flex items-center gap-2 pb-3 text-sm font-semibold text-slate-800">
             {user.name}
             {user.grade_level && <Badge tone="primary">{gradeLabel(user.grade_level)}</Badge>}
+            {user.premium?.active && <Badge tone="success">Premium</Badge>}
           </p>
           <nav aria-label="Navigasi utama (seluler)" className="flex flex-col gap-1">
             {NAV.map((item) => (

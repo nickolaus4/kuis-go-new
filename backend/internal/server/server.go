@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"mathsmp/backend/internal/admin"
 	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/content"
 	"mathsmp/backend/internal/httpx"
@@ -38,6 +39,8 @@ type Deps struct {
 	Content *content.Handler
 	// Practice boleh nil.
 	Practice *practice.Handler
+	// Admin boleh nil.
+	Admin *admin.Handler
 }
 
 // New membuat http.Handler aplikasi.
@@ -66,15 +69,18 @@ func New(d Deps) (*gin.Engine, error) {
 	// Grup API v1. Endpoint fitur didaftarkan di sini.
 	api := r.Group("/api/v1")
 	if d.Auth != nil {
-		admin := d.Auth.Register(api)
+		adminAPI := d.Auth.Register(api)
 		if d.Media != nil {
-			admin.POST("/media", httpx.H(d.Media.Upload))
+			adminAPI.POST("/media", httpx.H(d.Media.Upload))
+		}
+		if d.Admin != nil {
+			d.Admin.Register(adminAPI)
 		}
 		if d.Practice != nil {
 			d.Practice.Register(api.Group("", auth.RequireAuth))
 		}
 		if d.Content != nil {
-			d.Content.Register(admin)
+			d.Content.Register(adminAPI)
 			d.Content.RegisterCatalog(api.Group("", auth.RequireAuth))
 		}
 	}

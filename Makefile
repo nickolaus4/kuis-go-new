@@ -162,6 +162,10 @@ test-frontend: ## Unit test frontend (Vitest)
 lint-frontend: ## ESLint + TypeScript check frontend
 	cd frontend && pnpm lint && pnpm typecheck
 
+.PHONY: e2e-reset
+e2e-reset: check-env ## HAPUS semua data DB dev lalu seed ulang (ditolak di produksi)
+	$(LOAD_ENV) cd backend && go run ./cmd/manage seed reset
+
 .PHONY: e2e
 e2e: ## E2E Playwright (stack harus sudah berjalan)
 	cd frontend && pnpm e2e

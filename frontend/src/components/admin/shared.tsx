@@ -22,6 +22,7 @@ export type Chapter = {
   title: string;
   summary_md: string;
   youtube_video_id: string | null;
+  is_premium: boolean;
   is_published: boolean;
   archived_at: string | null;
   question_counts: {

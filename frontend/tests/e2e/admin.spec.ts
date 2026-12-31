@@ -17,7 +17,8 @@ test.beforeEach(async ({ page }) => {
 
 test("persamaan panjang tidak melebarkan halaman", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/dev/math");
+  const res = await page.goto("/dev/math");
+  test.skip(res?.status() === 404, "/dev/math hanya ada di build development");
   await expect(page.locator(".katex-display")).toBeVisible();
   expect(await noScrollX(page)).toBe(true);
 });

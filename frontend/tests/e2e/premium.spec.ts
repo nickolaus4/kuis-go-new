@@ -1,0 +1,43 @@
+// Butuh stack berjalan + data `manage seed dev`. Jalankan dengan --workers=1.
+import { expect, test } from "./fixtures";
+import { admin, newStudent, seedChapter, start } from "./practice.helpers";
+
+test("bab premium terkunci, dibuka admin, lalu dicabut", async ({ page, browser }) => {
+  const title = `Bab Premium ${Date.now()}`;
+  const staff = await (await browser.newContext()).newPage();
+  const chapterId = await seedChapter(staff, title);
+  await admin(staff);
+
+  // Toggle di form bab tersimpan dan tampil di daftar.
+  await staff.goto(`/admin/bab/${chapterId}`);
+  await staff.getByRole("checkbox", { name: "Bab premium" }).check();
+  await staff.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(staff).toHaveURL(/\/admin\/bab\?kelas=9/);
+  await expect(staff.getByRole("paragraph").filter({ hasText: title })).toContainText("Premium");
+
+  await newStudent(page);
+  const { user } = (await (await page.request.get("/api/v1/auth/me")).json()).data;
+
+  await page.goto("/belajar/kelas/9");
+  await expect(page.getByRole("link").filter({ hasText: title })).toContainText("🔒 Premium");
+  await page.goto(`/belajar/bab/${chapterId}`);
+  await expect(page.getByRole("link", { name: "Buka akses Premium" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mulai Latihan" })).toHaveCount(0);
+
+  await staff.goto(`/admin/siswa/${user.id}`);
+  await staff.getByRole("button", { name: "Aktifkan Premium" }).click();
+  await expect(staff.getByRole("button", { name: "Cabut" })).toBeVisible();
+  const status = await staff.getByText(/Premium aktif s\.d\./).innerText();
+
+  await page.goto("/premium");
+  await expect(page.getByTestId("premium-status")).toHaveText(status);
+  await start(page, chapterId, 5);
+
+  await staff.getByRole("button", { name: "Cabut" }).click();
+  await staff.getByRole("button", { name: "Ya, cabut" }).click();
+  await expect(staff.getByText("Dicabut")).toBeVisible();
+
+  await page.goto(`/belajar/bab/${chapterId}`);
+  await expect(page.getByRole("link", { name: "Buka akses Premium" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mulai Latihan" })).toHaveCount(0);
+});
