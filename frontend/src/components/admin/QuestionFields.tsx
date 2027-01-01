@@ -5,11 +5,11 @@ import { FormField, Select } from "@/components/ui";
 import { ContentField } from "./ContentField";
 import { ImageUploader, type UploadedImage } from "./ImageUploader";
 import { newOption, OptionsEditor, type OptionValue } from "./OptionsEditor";
-import { DIFFICULTY_LABEL, GRADES, type Chapter, type Difficulty, type Question } from "./shared";
+import { DIFFICULTY_LABEL, GRADES, type Difficulty, type Subchapter, type Question } from "./shared";
 import { VideoField } from "./VideoField";
 
 export type QuestionValues = {
-  chapter_id: string;
+  subchapter_id: string;
   difficulty: Difficulty;
   question_md: string;
   image: UploadedImage | null;
@@ -18,8 +18,8 @@ export type QuestionValues = {
   options: OptionValue[];
 };
 
-export const fromQuestion = (q?: Question, chapterId = ""): QuestionValues => ({
-  chapter_id: q?.chapter_id ?? chapterId,
+export const fromQuestion = (q?: Question, subchapterId = ""): QuestionValues => ({
+  subchapter_id: q?.subchapter_id ?? subchapterId,
   difficulty: q?.difficulty ?? "EASY",
   question_md: q?.question_md ?? "",
   image: q?.image ?? null,
@@ -34,33 +34,37 @@ export function QuestionFields({
   values,
   set,
   errors,
-  chapters,
+  subchapters,
 }: {
   values: QuestionValues;
   set: <K extends keyof QuestionValues>(key: K, value: QuestionValues[K]) => void;
   errors: Record<string, string>;
-  chapters?: Chapter[];
+  subchapters?: Subchapter[];
 }) {
   return (
     <>
-      <FormField label="Bab" error={errors.chapter_id}>
+      <FormField label="Subbab" error={errors.subchapter_id}>
         <Select
-          key={chapters ? "ready" : "loading"}
-          value={values.chapter_id}
-          onChange={(e) => set("chapter_id", e.target.value)}
+          key={subchapters ? "ready" : "loading"}
+          value={values.subchapter_id}
+          onChange={(e) => set("subchapter_id", e.target.value)}
         >
-          <option value="">Pilih bab</option>
-          {GRADES.map((g) => (
-            <optgroup key={g} label={`Kelas ${g}`}>
-              {chapters
-                ?.filter((c) => c.grade_id === g)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
+          <option value="">Pilih subbab</option>
+          {GRADES.flatMap((g) => {
+            const inGrade = subchapters?.filter((s) => s.grade_id === g) ?? [];
+            return [...new Set(inGrade.map((s) => s.chapter_id))].map((id) => {
+              const items = inGrade.filter((s) => s.chapter_id === id);
+              return (
+                <optgroup key={id} label={`Kelas ${g} · ${items[0]!.chapter_title}`}>
+                  {items.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            });
+          })}
         </Select>
       </FormField>
       <FormField label="Tingkat" error={errors.difficulty}>

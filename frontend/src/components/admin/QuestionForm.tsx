@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { QuestionView } from "@/components/content/QuestionView";
-import { Alert, Button, Spinner, useToast } from "@/components/ui";
+import { Alert, BackLink, Button, Spinner, useToast } from "@/components/ui";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { fieldErrors, questionSchema } from "@/lib/validation/content";
@@ -13,7 +13,7 @@ import { normalizeYouTube } from "@/lib/youtube";
 import { EditorLayout, MathErrorPanel, mathErrorsOf, useDebounced } from "./LivePreview";
 import { optionLabel } from "./OptionsEditor";
 import { fromQuestion, QuestionFields, type QuestionValues } from "./QuestionFields";
-import { errorMessage, useLoad, useUnsavedWarning, type Chapter, type Question } from "./shared";
+import { errorMessage, useLoad, useUnsavedWarning, safeBack, type Question, type Subchapter } from "./shared";
 
 export function QuestionEditor({ id }: { id: string }) {
   const { data, error } = useLoad<Question>(`/admin/questions/${id}`, apiFetch);
@@ -21,12 +21,13 @@ export function QuestionEditor({ id }: { id: string }) {
   return data ? <QuestionForm initial={data} /> : <Spinner />;
 }
 
-export function QuestionForm({ initial, chapterId }: { initial?: Question; chapterId?: string }) {
+export function QuestionForm({ initial, subchapterId }: { initial?: Question; subchapterId?: string }) {
   const router = useRouter();
   const toast = useToast();
-  const chapters = useLoad<Chapter[]>("/admin/chapters", apiFetch);
+  const subchapters = useLoad<Subchapter[]>("/admin/subchapters", apiFetch);
+  const back = safeBack(useSearchParams().get("kembali"));
   const [id, setId] = useState(initial?.id);
-  const [values, setValues] = useState(() => fromQuestion(initial, chapterId));
+  const [values, setValues] = useState(() => fromQuestion(initial, subchapterId));
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -79,9 +80,9 @@ export function QuestionForm({ initial, chapterId }: { initial?: Question; chapt
       toast.success(publish ? "Soal diterbitkan" : "Soal disimpan");
       if (another) {
         setId(undefined);
-        setValues({ ...fromQuestion(undefined, values.chapter_id), difficulty: values.difficulty });
+        setValues({ ...fromQuestion(undefined, values.subchapter_id), difficulty: values.difficulty });
         window.scrollTo({ top: 0 });
-      } else router.push("/admin/soal");
+      } else router.push(back ?? "/admin/soal");
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors(err.fieldErrors());
@@ -94,7 +95,7 @@ export function QuestionForm({ initial, chapterId }: { initial?: Question; chapt
 
   const form = (
     <form className="space-y-4" onSubmit={(e) => e.preventDefault()} noValidate>
-      <QuestionFields values={values} set={set} errors={errors} chapters={chapters.data} />
+      <QuestionFields values={values} set={set} errors={errors} subchapters={subchapters.data} />
       <MathErrorPanel errors={mathErrors} />
       {mathErrors.length > 0 && (
         <p className="text-sm text-warning">Draf tetap bisa disimpan, tetapi perbaiki rumusnya.</p>
@@ -120,6 +121,8 @@ export function QuestionForm({ initial, chapterId }: { initial?: Question; chapt
   );
 
   return (
+    <div className="space-y-4">
+    {back && <BackLink href={back} label="Kembali" />}
     <EditorLayout
       form={form}
       preview={
@@ -138,5 +141,6 @@ export function QuestionForm({ initial, chapterId }: { initial?: Question; chapt
         />
       }
     />
+    </div>
   );
 }

@@ -111,8 +111,10 @@ export function ChapterList() {
         {rows.map((ch, i) => (
           <li key={ch.id}>
             <ChapterRow
-              chapter={ch}
-              number={i + 1}
+              item={ch}
+              number={`${i + 1}.`}
+              editHref={`/admin/bab/${ch.id}`}
+              isFirst={i === 0}
               isLast={i === rows.length - 1}
               onMove={sortable ? (delta) => move(i, delta) : undefined}
               onPublish={() =>
@@ -122,7 +124,9 @@ export function ChapterList() {
               }
               onArchive={() => setArchiving(ch)}
               onRestore={() => act(`/admin/chapters/${ch.id}/restore`, "POST", "Bab dipulihkan")}
-            />
+            >
+              {ch.subchapter_counts.total} subbab ({ch.subchapter_counts.published} terbit)
+            </ChapterRow>
           </li>
         ))}
       </ol>

@@ -4,26 +4,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { MathContent } from "@/components/content/MathContent";
-import { YouTubeEmbed } from "@/components/content/YouTubeEmbed";
-import {
-  Alert,
-  Button,
-  Checkbox,
-  FormField,
-  Input,
-  Select,
-  Spinner,
-  useToast,
-} from "@/components/ui";
+import { Alert, BackLink, Button, FormField, Input, Select, Spinner, useToast } from "@/components/ui";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { chapterSchema, fieldErrors } from "@/lib/validation/content";
-import { normalizeYouTube } from "@/lib/youtube";
 
 import { ContentField } from "./ContentField";
 import { EditorLayout, MathErrorPanel, mathErrorsOf, useDebounced } from "./LivePreview";
 import { errorMessage, GRADES, useLoad, useUnsavedWarning, type Chapter } from "./shared";
-import { VideoField } from "./VideoField";
+import { SubchapterList } from "./SubchapterList";
 
 export function ChapterEditor({ id }: { id: string }) {
   const { data, error } = useLoad<Chapter>(`/admin/chapters/${id}`, apiFetch);
@@ -34,13 +23,11 @@ export function ChapterEditor({ id }: { id: string }) {
 export function ChapterForm({ initial, grade = 7 }: { initial?: Chapter; grade?: number }) {
   const router = useRouter();
   const toast = useToast();
-  const [id, setId] = useState(initial?.id);
+  const [chapter, setChapter] = useState(initial);
   const [values, setValues] = useState({
     grade_id: initial?.grade_id ?? grade,
     title: initial?.title ?? "",
-    summary_md: initial?.summary_md ?? "",
-    youtube_input: initial?.youtube_video_id ?? "",
-    is_premium: initial?.is_premium ?? false,
+    description_md: initial?.description_md ?? "",
   });
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -49,15 +36,12 @@ export function ChapterForm({ initial, grade = 7 }: { initial?: Chapter; grade?:
   useUnsavedWarning(dirty);
 
   const preview = useDebounced(values);
-  const mathErrors = mathErrorsOf([preview.summary_md]);
-  const video = normalizeYouTube(preview.youtube_input);
+  const mathErrors = mathErrorsOf([preview.description_md]);
 
   const set = <K extends keyof typeof values>(key: K, value: (typeof values)[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
     // Error lama tidak boleh menempel pada isian yang sudah diubah.
-    setErrors((e) =>
-      Object.fromEntries(Object.entries(e).filter(([k]) => k.split(".")[0] !== key)),
-    );
+    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== key)));
     setDirty(true);
   };
 
@@ -68,20 +52,19 @@ export function ChapterForm({ initial, grade = 7 }: { initial?: Chapter; grade?:
     setErrors({});
     setBusy(true);
     try {
-      const saved = await apiFetch<Chapter>(id ? `/admin/chapters/${id}` : "/admin/chapters", {
-        method: id ? "PUT" : "POST",
+      let saved = await apiFetch<Chapter>(chapter ? `/admin/chapters/${chapter.id}` : "/admin/chapters", {
+        method: chapter ? "PUT" : "POST",
         body: parsed.data,
       });
-      setId(saved.id); // percobaan ulang tidak membuat bab ganda
+      setChapter(saved); // percobaan ulang tidak membuat bab ganda
       setDirty(false);
       if (publish) {
-        await apiFetch(`/admin/chapters/${saved.id}/publish`, {
-          method: "PATCH",
-          body: { is_published: true },
-        });
+        await apiFetch(`/admin/chapters/${saved.id}/publish`, { method: "PATCH", body: { is_published: true } });
+        saved = { ...saved, is_published: true };
+        setChapter(saved);
       }
       toast.success(publish ? "Bab diterbitkan" : "Bab disimpan");
-      router.push(`/admin/bab?kelas=${saved.grade_id}`);
+      if (!initial) router.replace(`/admin/bab/${saved.id}`);
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors(err.fieldErrors());
@@ -107,37 +90,21 @@ export function ChapterForm({ initial, grade = 7 }: { initial?: Chapter; grade?:
         <Input value={values.title} onChange={(e) => set("title", e.target.value)} />
       </FormField>
       <ContentField
-        label="Ringkasan konsep"
-        rows={8}
-        value={values.summary_md}
-        onChange={(v) => set("summary_md", v)}
-        error={errors.summary_md}
-      />
-      <VideoField
-        label="Link atau ID video YouTube"
-        value={values.youtube_input}
-        onChange={(v) => set("youtube_input", v)}
-        error={errors.youtube_input}
-      />
-      <Checkbox
-        id="is-premium"
-        label="Bab premium"
-        checked={values.is_premium}
-        onChange={(e) => set("is_premium", e.target.checked)}
+        label="Deskripsi singkat"
+        rows={4}
+        value={values.description_md}
+        onChange={(v) => set("description_md", v)}
+        error={errors.description_md}
       />
       <MathErrorPanel errors={mathErrors} />
-      {mathErrors.length > 0 && (
-        <p className="text-sm text-warning">Draf tetap bisa disimpan, tetapi perbaiki rumusnya.</p>
-      )}
       {failure && (
         <Alert tone="error" title={typeof failure === "string" ? failure : failure.message}>
-          {typeof failure !== "string" &&
-            failure.details.map((d) => <p key={d.field}>{d.message}</p>)}
+          {typeof failure !== "string" && failure.details.map((d) => <p key={d.field}>{d.message}</p>)}
         </Alert>
       )}
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" loading={busy} onClick={() => save(false)}>
-          {initial?.is_published ? "Simpan" : "Simpan draf"}
+          {chapter?.is_published ? "Simpan" : "Simpan draf"}
         </Button>
         <Button disabled={busy || mathErrors.length > 0} onClick={() => save(true)}>
           Simpan &amp; terbitkan
@@ -147,15 +114,18 @@ export function ChapterForm({ initial, grade = 7 }: { initial?: Chapter; grade?:
   );
 
   return (
-    <EditorLayout
-      form={form}
-      preview={
-        <div className="space-y-4">
-          <h2 className="text-xl font-bold break-words">{preview.title || "Judul bab"}</h2>
-          <MathContent source={preview.summary_md} variant="summary" preview />
-          {video.ok && video.id && <YouTubeEmbed videoId={video.id} title={preview.title} />}
-        </div>
-      }
-    />
+    <div className="space-y-6">
+      <BackLink href={`/admin/bab?kelas=${chapter?.grade_id ?? values.grade_id}`} label="Kembali ke daftar bab" />
+      <EditorLayout
+        form={form}
+        preview={
+          <div className="space-y-4">
+            <h2 className="text-xl font-bold break-words">{preview.title || "Judul bab"}</h2>
+            <MathContent source={preview.description_md} variant="summary" preview />
+          </div>
+        }
+      />
+      {initial && chapter && <SubchapterList chapter={chapter} />}
+    </div>
   );
 }

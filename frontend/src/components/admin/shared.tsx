@@ -16,13 +16,30 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
 
 export const GRADES = [7, 8, 9] as const;
 
+/** Hanya path internal admin; mencegah open redirect. */
+export const safeBack = (v: string | null) => (v?.startsWith("/admin/") ? v : undefined);
+
 export type Chapter = {
   id: string;
+  grade_id: number;
+  title: string;
+  description_md: string;
+  is_published: boolean;
+  archived_at: string | null;
+  subchapter_counts: { total: number; published: number };
+};
+
+export type Subchapter = {
+  id: string;
+  chapter_id: string;
+  chapter_title: string;
   grade_id: number;
   title: string;
   summary_md: string;
   youtube_video_id: string | null;
   is_premium: boolean;
+  practice_time_limit_minutes: number;
+  reveal_answers: boolean;
   is_published: boolean;
   archived_at: string | null;
   question_counts: {
@@ -35,6 +52,7 @@ export type Chapter = {
 export type QuestionItem = {
   id: string;
   chapter_title: string;
+  subchapter_title: string;
   grade_id: number;
   difficulty: Difficulty;
   question_excerpt: string;
@@ -46,7 +64,7 @@ export type QuestionItem = {
 
 export type Question = {
   id: string;
-  chapter_id: string;
+  subchapter_id: string;
   difficulty: Difficulty;
   question_md: string;
   image: { id: string; url: string } | null;

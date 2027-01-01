@@ -12,8 +12,8 @@ async function Form({
 }: {
   searchParams: PageProps<"/admin/soal/baru">["searchParams"];
 }) {
-  const bab = (await searchParams).bab;
-  return <QuestionForm chapterId={typeof bab === "string" ? bab : ""} />;
+  const subbab = (await searchParams).subbab;
+  return <QuestionForm subchapterId={typeof subbab === "string" ? subbab : ""} />;
 }
 
 export default function Page({ searchParams }: PageProps<"/admin/soal/baru">) {

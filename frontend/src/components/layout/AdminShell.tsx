@@ -12,7 +12,7 @@ import { NavLink } from "./NavLink";
 
 const NAV = [
   { href: "/admin", label: "Dasbor", exact: true },
-  { href: "/admin/bab", label: "Bab" },
+  { href: "/admin/bab", label: "Bab", also: ["/admin/subbab"] },
   { href: "/admin/soal", label: "Soal" },
   { href: "/admin/siswa", label: "Siswa" },
 ];
@@ -32,6 +32,7 @@ export function AdminShell({ user, children }: { user: User; children: ReactNode
           key={item.href}
           href={item.href}
           exact={item.exact}
+          also={item.also}
           className={linkBase}
           activeClassName={linkActive}
           onNavigate={() => setOpen(false)}

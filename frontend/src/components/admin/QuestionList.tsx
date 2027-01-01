@@ -27,20 +27,32 @@ import {
   useLoad,
   type Chapter,
   type QuestionItem,
+  type Subchapter,
 } from "./shared";
 
 const cell = "block py-1 lg:table-cell lg:border-t lg:border-slate-200 lg:p-2 lg:align-top";
 
-export function QuestionList() {
+/** Dengan `subchapter`, tabel tertanam di halaman subbab tersebut. */
+export function QuestionList({ subchapter, onChange }: { subchapter?: Subchapter; onChange?: () => void }) {
   const router = useRouter();
   const params = useSearchParams();
   const get = (key: string) => params.get(key) ?? "";
   const query = new URLSearchParams();
-  for (const key of ["grade_id", "chapter_id", "difficulty", "status", "q", "page"]) {
+  for (const key of ["grade_id", "chapter_id", "subchapter_id", "difficulty", "status", "q", "page"]) {
     if (get(key)) query.set(key, get(key));
   }
+  if (subchapter) {
+    query.set("subchapter_id", subchapter.id);
+    query.set("page_size", "100");
+  }
+  const path = subchapter ? `/admin/subbab/${subchapter.id}` : "/admin/soal";
+  const edit = subchapter ? `?kembali=${path}` : "";
+  const addHref = subchapter
+    ? `/admin/soal/baru?subbab=${subchapter.id}&kembali=${path}`
+    : `/admin/soal/baru?subbab=${get("subchapter_id")}`;
   const { data, error, reload } = useLoad(`/admin/questions?${query}`, apiFetchPage<QuestionItem>);
   const chapters = useLoad<Chapter[]>("/admin/chapters", apiFetch);
+  const subchapters = useLoad<Subchapter[]>("/admin/subchapters", apiFetch);
   const [failure, setFailure] = useState<string>();
 
   /** Filter disimpan di URL; mengubah filter kembali ke halaman 1. */
@@ -51,7 +63,7 @@ export function QuestionList() {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    router.replace(`/admin/soal?${next}`);
+    router.replace(`${path}?${next}`, { scroll: false });
   };
 
   async function act(path: string, method: "POST" | "PATCH" | "DELETE", body?: unknown) {
@@ -59,6 +71,7 @@ export function QuestionList() {
     try {
       await apiFetch(path, { method, body });
       reload();
+      onChange?.();
     } catch (err) {
       setFailure(errorMessage(err));
     }
@@ -67,16 +80,28 @@ export function QuestionList() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight text-primary-700">Soal</h1>
-        <Link href={`/admin/soal/baru?bab=${get("chapter_id")}`} className={buttonClasses()}>
-          Tambah Soal
+        {subchapter ? (
+          <h2 className="text-xl font-bold">Soal di subbab ini</h2>
+        ) : (
+          <h1 className="text-3xl font-extrabold tracking-tight text-primary-700">Soal</h1>
+        )}
+        <Link href={addHref} className={buttonClasses()}>
+          {subchapter ? "Tambah soal" : "Tambah Soal"}
         </Link>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      {subchapter && (
+        <p className="text-sm text-slate-600">
+          Terbit: Mudah {subchapter.question_counts.by_difficulty.EASY} · Sedang {subchapter.question_counts.by_difficulty.MEDIUM} · HOTS{" "}
+          {subchapter.question_counts.by_difficulty.HOTS}
+        </p>
+      )}
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {!subchapter && (
+          <>
         <Select
           aria-label="Kelas"
           value={get("grade_id")}
-          onChange={(e) => set({ grade_id: e.target.value, chapter_id: "" })}
+          onChange={(e) => set({ grade_id: e.target.value, chapter_id: "", subchapter_id: "" })}
         >
           <option value="">Semua kelas</option>
           {GRADES.map((g) => (
@@ -89,7 +114,7 @@ export function QuestionList() {
           key={chapters.data ? "ready" : "loading"}
           aria-label="Bab"
           value={get("chapter_id")}
-          onChange={(e) => set({ chapter_id: e.target.value })}
+          onChange={(e) => set({ chapter_id: e.target.value, subchapter_id: "" })}
         >
           <option value="">Semua bab</option>
           {chapters.data
@@ -97,6 +122,21 @@ export function QuestionList() {
             .map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}
+              </option>
+            ))}
+        </Select>
+        <Select
+          key={subchapters.data ? "s-ready" : "s-loading"}
+          aria-label="Subbab"
+          value={get("subchapter_id")}
+          onChange={(e) => set({ subchapter_id: e.target.value })}
+        >
+          <option value="">Semua subbab</option>
+          {subchapters.data
+            ?.filter((s) => (!get("grade_id") || String(s.grade_id) === get("grade_id")) && (!get("chapter_id") || s.chapter_id === get("chapter_id")))
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
               </option>
             ))}
         </Select>
@@ -112,6 +152,8 @@ export function QuestionList() {
             </option>
           ))}
         </Select>
+          </>
+        )}
         <Select
           aria-label="Status"
           value={get("status")}
@@ -122,22 +164,22 @@ export function QuestionList() {
           <option value="draft">Draf</option>
           <option value="archived">Diarsipkan</option>
         </Select>
-        <Input
+        {!subchapter && <Input
           aria-label="Cari soal"
           placeholder="Cari teks soal"
           defaultValue={get("q")}
           // ponytail: satu request per ketikan (sama dengan cari bab); debounce bila soal sudah banyak.
           onChange={(e) => set({ q: e.target.value })}
-        />
+        />}
       </div>
       {(failure || error) && <Alert tone="error">{failure || error}</Alert>}
       {!data && !error && <Spinner />}
-      {data?.data.length === 0 && <EmptyState title="Tidak ada soal" />}
+      {data?.data.length === 0 && <EmptyState title={subchapter ? "Belum ada soal" : "Tidak ada soal"} />}
       {data && data.data.length > 0 && (
         <table className="block w-full text-sm lg:table lg:border-separate lg:border-spacing-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-slate-200 lg:bg-card lg:shadow-card">
           <thead className="hidden bg-primary-50 text-left text-primary-800 lg:table-header-group">
             <tr>
-              {["Soal", "Bab", "Tingkat", "Gambar", "Status", "Diperbarui", "Aksi"].map((h) => (
+              {[subchapter ? "No" : "Bab", "Soal", "Tingkat", "Gambar", "Status", "Diperbarui", "Aksi"].map((h) => (
                 <th key={h} className="p-2">
                   {h}
                 </th>
@@ -145,15 +187,17 @@ export function QuestionList() {
             </tr>
           </thead>
           <tbody className="block space-y-2 lg:table-row-group">
-            {data.data.map((q) => (
+            {data.data.map((q, i) => (
               <tr
                 key={q.id}
                 className="block rounded-card border border-slate-200 bg-card p-3 shadow-card lg:table-row lg:rounded-none lg:p-0 lg:shadow-none lg:hover:bg-primary-50/50"
               >
-                <td className={cn(cell, "font-semibold break-words")}>{q.question_excerpt}</td>
                 <td className={cell}>
-                  Kelas {q.grade_id} · {q.chapter_title}
+                  {subchapter
+                    ? (data.meta.page - 1) * data.meta.page_size + i + 1
+                    : `Kelas ${q.grade_id} · ${q.chapter_title} › ${q.subchapter_title}`}
                 </td>
+                <td className={cn(cell, "font-semibold break-words")}>{q.question_excerpt}</td>
                 <td className={cell}>
                   <Badge tone="primary">{DIFFICULTY_LABEL[q.difficulty]}</Badge>
                 </td>
@@ -176,7 +220,7 @@ export function QuestionList() {
                       </Button>
                     ) : (
                       <>
-                        <Link href={`/admin/soal/${q.id}`} className={buttonClasses("secondary")}>
+                        <Link href={`/admin/soal/${q.id}${edit}`} className={buttonClasses("secondary")}>
                           Edit
                         </Link>
                         <Button

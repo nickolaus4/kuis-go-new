@@ -12,11 +12,13 @@ type Stats = {
   students_active_7d: number;
   attempts_7d: number;
   chapters: { published: number; draft: number };
+  subchapters: { published: number; draft: number };
   questions: { published: number; draft: number; by_grade: Record<string, number> };
   hardest_questions: {
     question_id: string;
     excerpt: string;
     chapter_title: string;
+    subchapter_title: string;
     answers: number;
     correct_rate: number;
   }[];
@@ -30,6 +32,7 @@ export function Dashboard() {
         ["Siswa aktif 7 hari", data.students_active_7d],
         ["Latihan 7 hari", data.attempts_7d],
         ["Bab terbit / draf", `${data.chapters.published} / ${data.chapters.draft}`],
+        ["Subbab terbit / draf", `${data.subchapters.published} / ${data.subchapters.draft}`],
         ["Soal terbit / draf", `${data.questions.published} / ${data.questions.draft}`],
         ...GRADES.map((g): [string, number] => [
           `Soal Kelas ${g}`,
@@ -79,7 +82,7 @@ export function Dashboard() {
                       {q.excerpt}
                     </Link>
                     <p className="text-sm text-slate-600">
-                      {q.chapter_title} · {Math.round(q.correct_rate * 100)}% benar dari {q.answers}{" "}
+                      {q.chapter_title} › {q.subchapter_title} · {Math.round(q.correct_rate * 100)}% benar dari {q.answers}{" "}
                       jawaban
                     </p>
                   </Card>
