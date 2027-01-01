@@ -14,7 +14,7 @@ const admin = (page: Page) => login(page, "admin@mathsmp.test", "AdminDev123!", 
 
 async function openChapter(page: Page, title: string) {
   await page.goto("/belajar/kelas/7");
-  await page.getByRole("link").filter({ hasText: title }).click();
+  await page.getByRole("link").filter({ hasText: new RegExp(title) }).click(); // peka huruf besar/kecil
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 

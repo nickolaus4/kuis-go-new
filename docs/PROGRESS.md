@@ -339,3 +339,10 @@ Pemutaran video diuji manual oleh pemilik: lulus. T-302 dicentang (menutup ADR-0
 **Test** - `up -d --build --wait` lulus; login admin, siswa7, siswa8 lewat `localhost:3000` dan `127.0.0.1:3000` = 200 (request curl dengan header Origin); origin asing tetap 403. `make check` tidak dijalankan.
 
 **Catatan** - Domain/IP lain (LAN, Tailscale) harus ditambahkan ke `ALLOWED_ORIGINS` di `.env`, lalu `up -d`.
+## 2027-01-01 - BUG-001 & BUG-002
+
+**Perubahan** - cari soal admin menyaring saat mengetik; video YouTube dilepas saat pindah halaman; backlog `docs/BUGS.md`; test `tests/e2e/bugs.spec.ts`; selektor `chapter.spec.ts` diperketat (DB dev punya bab duplikat "bilangan bulat").
+
+**Test** - `bugs.spec.ts` gagal sebelum perbaikan, lulus sesudahnya. `chapter` 6/6, `questions` + `bugs` 10/10 (Docker, desktop + mobile). `tsc` lulus, lint 0 error (1 warning lama), unit 65/65.
+
+**Catatan** - Suite E2E penuh dan `make check` tidak dijalankan. Menjalankan beberapa spec sekaligus bisa kena rate limit login (429). Cek manual video asli belum dilakukan.

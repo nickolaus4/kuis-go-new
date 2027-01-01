@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import { isVideoId } from "@/lib/youtube";
 
 /** Facade: iframe baru dimuat setelah diklik (ringan & menjaga privasi). */
 export function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
   const [playing, setPlaying] = useState<string | null>(null);
+  // Cache Components hanya menyembunyikan halaman lama (<Activity>); lepas iframe agar video berhenti.
+  useLayoutEffect(() => () => setPlaying(null), []);
   if (!isVideoId(videoId)) return null;
 
   return (

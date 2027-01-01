@@ -124,9 +124,10 @@ export function QuestionList() {
         </Select>
         <Input
           aria-label="Cari soal"
-          placeholder="Cari, lalu Enter"
+          placeholder="Cari teks soal"
           defaultValue={get("q")}
-          onKeyDown={(e) => e.key === "Enter" && set({ q: e.currentTarget.value })}
+          // ponytail: satu request per ketikan (sama dengan cari bab); debounce bila soal sudah banyak.
+          onChange={(e) => set({ q: e.target.value })}
         />
       </div>
       {(failure || error) && <Alert tone="error">{failure || error}</Alert>}
