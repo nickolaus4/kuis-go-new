@@ -38,20 +38,23 @@ func TestAdminStudents(t *testing.T) {
 	}
 	contains(t, a.call("GET", "/admin/stats", "", a.admin, 200).Body.String(),
 		fmt.Sprintf(`"students_total":%d`, students), fmt.Sprintf(`"students_active_7d":%d`, students), `"attempts_7d":5`, `"correct_rate":0`, `"by_grade"`)
-	var published, draft, chapters, chapterDrafts int
+	var published, draft, chapters, chapterDrafts, subs, subDrafts int
 	if err := a.pool.QueryRow(t.Context(), `SELECT
 (SELECT count(*) FROM questions WHERE archived_at IS NULL AND is_published),
 (SELECT count(*) FROM questions WHERE archived_at IS NULL AND NOT is_published),
 (SELECT count(*) FROM chapters WHERE archived_at IS NULL AND is_published),
-(SELECT count(*) FROM chapters WHERE archived_at IS NULL AND NOT is_published)`).Scan(&published, &draft, &chapters, &chapterDrafts); err != nil {
+(SELECT count(*) FROM chapters WHERE archived_at IS NULL AND NOT is_published),
+(SELECT count(*) FROM subchapters WHERE archived_at IS NULL AND is_published),
+(SELECT count(*) FROM subchapters WHERE archived_at IS NULL AND NOT is_published)`).Scan(&published, &draft, &chapters, &chapterDrafts, &subs, &subDrafts); err != nil {
 		t.Fatal(err)
 	}
 	contains(t, a.call("GET", "/admin/stats", "", a.admin, 200).Body.String(),
 		fmt.Sprintf(`"chapters":{"draft":%d,"published":%d}`, chapterDrafts, chapters),
+		fmt.Sprintf(`"subchapters":{"draft":%d,"published":%d}`, subDrafts, subs),
 		fmt.Sprintf(`"draft":%d,"published":%d}`, draft, published))
 	for grade := 7; grade <= 9; grade++ {
 		var n int
-		if err := a.pool.QueryRow(t.Context(), `SELECT count(*) FROM questions q JOIN chapters c ON c.id=q.chapter_id WHERE q.archived_at IS NULL AND c.grade_id=$1`, grade).Scan(&n); err != nil {
+		if err := a.pool.QueryRow(t.Context(), `SELECT count(*) FROM questions q JOIN subchapters s ON s.id=q.subchapter_id JOIN chapters c ON c.id=s.chapter_id WHERE q.archived_at IS NULL AND c.grade_id=$1`, grade).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		contains(t, a.call("GET", "/admin/stats", "", a.admin, 200).Body.String(), fmt.Sprintf(`"%d":%d`, grade, n))

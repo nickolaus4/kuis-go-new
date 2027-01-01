@@ -8,7 +8,7 @@ import (
 
 func TestPremium(t *testing.T) {
 	a := newPracticeApp(t)
-	chapter := a.chapter.ID().String()
+	sub := a.sub.ID().String()
 	var me struct {
 		User struct {
 			ID string `json:"id"`
@@ -23,9 +23,9 @@ func TestPremium(t *testing.T) {
 	}
 	refresh()
 	student := "/admin/students/" + me.User.ID
-	startBody := fmt.Sprintf(`{"chapter_id":%q,"difficulty_mode":"MIXED"}`, chapter)
+	startBody := fmt.Sprintf(`{"subchapter_id":%q,"difficulty_mode":"MIXED"}`, sub)
 	detail := func(cookie string) string {
-		return a.call("GET", "/chapters/"+chapter, "", cookie, 200).Body.String()
+		return a.call("GET", "/subchapters/"+sub, "", cookie, 200).Body.String()
 	}
 	locked := func() {
 		t.Helper()
@@ -35,13 +35,13 @@ func TestPremium(t *testing.T) {
 
 	// Attempt yang dimulai sebelum bab dikunci.
 	old := a.start("MIXED", 10, false)
-	a.exec(`UPDATE chapters SET is_premium = TRUE WHERE id = $1`, chapter)
+	a.exec(`UPDATE subchapters SET is_premium = TRUE WHERE id = $1`, sub)
 	locked()
 	var grade int
-	if err := a.pool.QueryRow(t.Context(), `SELECT grade_id FROM chapters WHERE id = $1`, chapter).Scan(&grade); err != nil {
+	if err := a.pool.QueryRow(t.Context(), `SELECT c.grade_id FROM subchapters s JOIN chapters c ON c.id = s.chapter_id WHERE s.id = $1`, sub).Scan(&grade); err != nil {
 		t.Fatal(err)
 	}
-	contains(t, a.call("GET", fmt.Sprintf("/grades/%d/chapters", grade), "", a.student, 200).Body.String(), `"is_premium":true`, `"locked":true`)
+	contains(t, a.call("GET", fmt.Sprintf("/grades/%d/chapters", grade), "", a.student, 200).Body.String(), `"locked_count":1`)
 	contains(t, detail(a.admin), `"locked":false`)
 	a.call("POST", "/attempts/"+old.ID+"/submit", "", a.student, 200)
 	a.call("GET", "/attempts/"+old.ID+"/review", "", a.student, 200)
@@ -70,7 +70,7 @@ func TestPremium(t *testing.T) {
 		a.call("DELETE", student+"/premium/"+g.ID, "", a.admin, 200)
 	}
 	locked()
-	a.call("DELETE", student+"/premium/"+chapter, "", a.admin, 404)
+	a.call("DELETE", student+"/premium/"+sub, "", a.admin, 404)
 
 	a.exec(`INSERT INTO premium_grants (user_id, starts_at, ends_at) VALUES ($1, now() - interval '2 days', now() - interval '1 day')`, me.User.ID)
 	locked()

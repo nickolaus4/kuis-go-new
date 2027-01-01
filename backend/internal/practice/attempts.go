@@ -33,9 +33,11 @@ type questionDTO struct {
 	SelectedOptionID *uuid.UUID  `json:"selected_option_id"`
 }
 
-type chapterDTO struct {
+type subchapterDTO struct {
 	ID             uuid.UUID `json:"id"`
 	Title          string    `json:"title"`
+	ChapterID      uuid.UUID `json:"chapter_id"`
+	ChapterTitle   string    `json:"chapter_title"`
 	GradeID        int16     `json:"grade_id"`
 	YoutubeVideoID *string   `json:"youtube_video_id,omitempty"`
 }
@@ -48,7 +50,7 @@ type resultDTO struct {
 
 type attemptDTO struct {
 	ID               uuid.UUID     `json:"id"`
-	Chapter          chapterDTO    `json:"chapter"`
+	Subchapter       subchapterDTO `json:"subchapter"`
 	DifficultyMode   string        `json:"difficulty_mode"`
 	Status           string        `json:"status"`
 	TotalQuestions   int16         `json:"total_questions"`
@@ -81,7 +83,7 @@ func (h *Handler) respondAttempt(ctx context.Context, c *gin.Context, status int
 	a := row.QuizAttempt
 	out := attemptDTO{
 		ID:             a.ID,
-		Chapter:        chapterDTO{ID: a.ChapterID, Title: row.ChapterTitle, GradeID: row.GradeID},
+		Subchapter:     subchapterDTO{ID: a.SubchapterID, Title: row.SubchapterTitle, ChapterID: row.ChapterID, ChapterTitle: row.ChapterTitle, GradeID: row.GradeID},
 		DifficultyMode: a.DifficultyMode, Status: a.Status, TotalQuestions: a.TotalQuestions,
 		TimeLimitSeconds: a.TimeLimitSeconds, StartedAt: a.StartedAt.UTC(), ExpiresAt: utc(a.ExpiresAt),
 		ServerTime: row.ServerTime.UTC(), Questions: make([]questionDTO, len(items)),
@@ -111,13 +113,13 @@ func (h *Handler) get(c *gin.Context) error {
 }
 
 func (h *Handler) active(c *gin.Context) error {
-	chapterID, err := uuid.Parse(c.Query("chapter_id"))
+	subchapterID, err := uuid.Parse(c.Query("subchapter_id"))
 	if err != nil {
-		return httpx.Validation(httpx.FieldError{Field: "chapter_id", Message: "format UUID tidak valid"})
+		return httpx.Validation(httpx.FieldError{Field: "subchapter_id", Message: "format UUID tidak valid"})
 	}
 	ctx, cancel := queryCtx(c)
 	defer cancel()
-	a, err := sqlcdb.New(h.pool).GetActiveAttempt(ctx, sqlcdb.GetActiveAttemptParams{UserID: userOf(c).ID, ChapterID: chapterID})
+	a, err := sqlcdb.New(h.pool).GetActiveAttempt(ctx, sqlcdb.GetActiveAttemptParams{UserID: userOf(c).ID, SubchapterID: subchapterID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.OK(c, http.StatusOK, nil)
 		return nil

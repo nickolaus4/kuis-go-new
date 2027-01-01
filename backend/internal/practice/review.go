@@ -89,8 +89,8 @@ func (h *Handler) review(c *gin.Context) error {
 			DifficultyMode: a.DifficultyMode, StartedAt: a.StartedAt.UTC(), CompletedAt: a.CompletedAt.UTC(),
 			DurationSeconds: int64(a.CompletedAt.Sub(a.StartedAt).Seconds()),
 		},
-		"chapter": chapterDTO{ID: a.ChapterID, Title: row.ChapterTitle, GradeID: row.GradeID, YoutubeVideoID: row.YoutubeVideoID},
-		"items":   items,
+		"subchapter": subchapterDTO{ID: a.SubchapterID, Title: row.SubchapterTitle, ChapterID: row.ChapterID, ChapterTitle: row.ChapterTitle, GradeID: row.GradeID, YoutubeVideoID: row.YoutubeVideoID},
+		"items":      items,
 	})
 	return nil
 }

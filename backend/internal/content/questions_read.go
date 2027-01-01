@@ -27,6 +27,7 @@ type imageDTO struct {
 
 type questionDTO struct {
 	ID                   uuid.UUID   `json:"id"`
+	SubchapterID         uuid.UUID   `json:"subchapter_id"`
 	ChapterID            uuid.UUID   `json:"chapter_id"`
 	Difficulty           string      `json:"difficulty"`
 	QuestionMd           string      `json:"question_md"`
@@ -49,8 +50,13 @@ func respondQuestion(ctx context.Context, c *gin.Context, q *sqlcdb.Queries, sta
 	if err != nil {
 		return err
 	}
+	sub, err := q.GetSubchapterByID(ctx, row.SubchapterID)
+	if err != nil {
+		return err
+	}
 	dto := questionDTO{
-		ID: row.ID, ChapterID: row.ChapterID, Difficulty: row.Difficulty, QuestionMd: row.QuestionMd,
+		SubchapterID: row.SubchapterID,
+		ID:           row.ID, ChapterID: sub.Subchapter.ChapterID, Difficulty: row.Difficulty, QuestionMd: row.QuestionMd,
 		ExplanationMd: row.ExplanationMd, ExplanationYoutubeID: row.ExplanationYoutubeID,
 		Options: make([]optionDTO, len(options)), IsPublished: row.IsPublished, ArchivedAt: row.ArchivedAt,
 		CreatedAt: row.CreatedAt.UTC(), UpdatedAt: row.UpdatedAt.UTC(),

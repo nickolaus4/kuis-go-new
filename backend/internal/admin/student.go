@@ -17,24 +17,27 @@ import (
 )
 
 type progressItem struct {
-	ChapterID     uuid.UUID `json:"chapter_id"`
-	ChapterTitle  string    `json:"chapter_title"`
-	GradeID       int16     `json:"grade_id"`
-	BestScore     int16     `json:"best_score"`
-	LastScore     int16     `json:"last_score"`
-	AccuracyPct   float64   `json:"accuracy_pct"`
-	AttemptsCount int32     `json:"attempts_count"`
-	LastAttemptAt time.Time `json:"last_attempt_at"`
+	SubchapterID    uuid.UUID `json:"subchapter_id"`
+	SubchapterTitle string    `json:"subchapter_title"`
+	ChapterID       uuid.UUID `json:"chapter_id"`
+	ChapterTitle    string    `json:"chapter_title"`
+	GradeID         int16     `json:"grade_id"`
+	BestScore       int16     `json:"best_score"`
+	LastScore       int16     `json:"last_score"`
+	AccuracyPct     float64   `json:"accuracy_pct"`
+	AttemptsCount   int32     `json:"attempts_count"`
+	LastAttemptAt   time.Time `json:"last_attempt_at"`
 }
 
 type attemptItem struct {
-	ID             uuid.UUID `json:"id"`
-	ChapterTitle   string    `json:"chapter_title"`
-	DifficultyMode string    `json:"difficulty_mode"`
-	Score          int16     `json:"score"`
-	CorrectCount   int16     `json:"correct_count"`
-	TotalQuestions int16     `json:"total_questions"`
-	CompletedAt    time.Time `json:"completed_at"`
+	ID              uuid.UUID `json:"id"`
+	SubchapterTitle string    `json:"subchapter_title"`
+	ChapterTitle    string    `json:"chapter_title"`
+	DifficultyMode  string    `json:"difficulty_mode"`
+	Score           int16     `json:"score"`
+	CorrectCount    int16     `json:"correct_count"`
+	TotalQuestions  int16     `json:"total_questions"`
+	CompletedAt     time.Time `json:"completed_at"`
 }
 
 func (h *Handler) detail(c *gin.Context) error {
@@ -70,12 +73,12 @@ func respondStudent(ctx context.Context, c *gin.Context, q *sqlcdb.Queries, id u
 	}
 	p := make([]progressItem, len(progress))
 	for i, x := range progress {
-		p[i] = progressItem{x.ChapterID, x.Title, x.GradeID, x.BestScore, x.LastScore, x.AccuracyPct, x.AttemptsCount, x.LastAttemptAt.UTC()}
+		p[i] = progressItem{x.SubchapterID, x.SubchapterTitle, x.ChapterID, x.ChapterTitle, x.GradeID, x.BestScore, x.LastScore, x.AccuracyPct, x.AttemptsCount, x.LastAttemptAt.UTC()}
 	}
 	a := make([]attemptItem, len(attempts))
 	for i, x := range attempts {
 		t := x.QuizAttempt
-		a[i] = attemptItem{t.ID, x.ChapterTitle, t.DifficultyMode, *t.Score, *t.CorrectCount, t.TotalQuestions, t.CompletedAt.UTC()}
+		a[i] = attemptItem{t.ID, x.SubchapterTitle, x.ChapterTitle, t.DifficultyMode, *t.Score, *t.CorrectCount, t.TotalQuestions, t.CompletedAt.UTC()}
 	}
 	httpx.OK(c, http.StatusOK, gin.H{
 		"student":        student{r.ID, r.Name, r.Email, r.GradeLevel, r.IsActive, r.CreatedAt.UTC(), r.LastLoginAt, r.AttemptsCount},

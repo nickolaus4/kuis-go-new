@@ -25,7 +25,7 @@ type optionInput struct {
 }
 
 type questionInput struct {
-	ChapterID               *uuid.UUID    `json:"chapter_id"`
+	SubchapterID            *uuid.UUID    `json:"subchapter_id"`
 	Difficulty              string        `json:"difficulty"`
 	QuestionMd              string        `json:"question_md"`
 	ImageAssetID            *uuid.UUID    `json:"image_asset_id"`
@@ -48,8 +48,8 @@ func bindQuestion(c *gin.Context) (in questionInput, videoID *string, err error)
 	add := func(field, message string) {
 		details = append(details, httpx.FieldError{Field: field, Message: message})
 	}
-	if in.ChapterID == nil {
-		add("chapter_id", "wajib diisi")
+	if in.SubchapterID == nil {
+		add("subchapter_id", "wajib diisi")
 	}
 	if !slices.Contains(difficulties, in.Difficulty) {
 		add("difficulty", "nilai tidak valid")
@@ -95,16 +95,16 @@ func bindQuestion(c *gin.Context) (in questionInput, videoID *string, err error)
 	return in, videoID, nil
 }
 
-// checkRefs memastikan bab (aktif) dan gambar yang dirujuk ada.
+// checkRefs memastikan subbab (beserta babnya aktif) dan gambar yang dirujuk ada.
 func checkRefs(ctx context.Context, q *sqlcdb.Queries, in questionInput) error {
-	ch, err := q.GetChapterByID(ctx, *in.ChapterID)
+	row, err := q.GetSubchapterByID(ctx, *in.SubchapterID)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return httpx.Validation(httpx.FieldError{Field: "chapter_id", Message: "bab tidak ditemukan"})
+		return httpx.Validation(httpx.FieldError{Field: "subchapter_id", Message: "subbab tidak ditemukan"})
 	case err != nil:
 		return err
-	case ch.ArchivedAt != nil:
-		return httpx.Validation(httpx.FieldError{Field: "chapter_id", Message: "bab sudah diarsipkan"})
+	case row.Subchapter.ArchivedAt != nil || row.ChapterArchivedAt != nil:
+		return httpx.Validation(httpx.FieldError{Field: "subchapter_id", Message: "subbab atau bab sudah diarsipkan"})
 	}
 	if in.ImageAssetID != nil {
 		_, err := q.GetMediaAsset(ctx, *in.ImageAssetID)

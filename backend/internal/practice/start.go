@@ -18,7 +18,7 @@ const (
 )
 
 type startInput struct {
-	ChapterID      *uuid.UUID `json:"chapter_id" binding:"required"`
+	SubchapterID   *uuid.UUID `json:"subchapter_id" binding:"required"`
 	DifficultyMode string     `json:"difficulty_mode" binding:"required,oneof=EASY MEDIUM HOTS MIXED"`
 	QuestionCount  *int32     `json:"question_count" binding:"omitempty,min=5,max=20"`
 	Timed          bool       `json:"timed"`
@@ -29,7 +29,7 @@ func (h *Handler) start(c *gin.Context) error {
 	if err := httpx.BindJSON(c, &in); err != nil {
 		return err
 	}
-	pick := sqlcdb.PickQuestionsParams{ChapterID: *in.ChapterID, RowLimit: defaultQuestions}
+	pick := sqlcdb.PickQuestionsParams{SubchapterID: *in.SubchapterID, RowLimit: defaultQuestions}
 	if in.QuestionCount != nil {
 		pick.RowLimit = *in.QuestionCount
 	}
@@ -40,20 +40,21 @@ func (h *Handler) start(c *gin.Context) error {
 	defer cancel()
 	var id uuid.UUID
 	err := db.WithTx(ctx, h.pool, func(q *sqlcdb.Queries) error {
-		chapter, err := q.GetChapterByID(ctx, *in.ChapterID)
+		row, err := q.GetSubchapterByID(ctx, *in.SubchapterID)
 		if err != nil {
 			return notFound(err)
 		}
-		if !chapter.IsPublished || chapter.ArchivedAt != nil {
+		sub := row.Subchapter
+		if !sub.IsPublished || sub.ArchivedAt != nil || !row.ChapterPublished || row.ChapterArchivedAt != nil {
 			return httpx.NotFound()
 		}
-		if chapter.IsPremium {
+		if sub.IsPremium {
 			status, err := premium.Of(ctx, q, userOf(c))
 			if err != nil {
 				return err
 			}
 			if !status.Active {
-				return httpx.NewError(http.StatusForbidden, "PREMIUM_REQUIRED", "Bab ini khusus pengguna Premium.")
+				return httpx.NewError(http.StatusForbidden, "PREMIUM_REQUIRED", "Subbab ini khusus pengguna Premium.")
 			}
 		}
 		questions, err := q.PickQuestions(ctx, pick)
@@ -65,7 +66,7 @@ func (h *Handler) start(c *gin.Context) error {
 		}
 		total := int16(len(questions)) //nolint:gosec // maksimal 20
 		params := sqlcdb.CreateAttemptParams{
-			UserID: userOf(c).ID, ChapterID: chapter.ID, DifficultyMode: in.DifficultyMode, TotalQuestions: total,
+			UserID: userOf(c).ID, SubchapterID: sub.ID, DifficultyMode: in.DifficultyMode, TotalQuestions: total,
 		}
 		if in.Timed {
 			limit := int32(total) * secondsPerQuestion

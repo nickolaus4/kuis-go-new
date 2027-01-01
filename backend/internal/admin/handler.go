@@ -54,11 +54,12 @@ func notFound(err error) error {
 }
 
 type hardQuestion struct {
-	QuestionID   uuid.UUID `json:"question_id"`
-	Excerpt      string    `json:"excerpt"`
-	ChapterTitle string    `json:"chapter_title"`
-	Answers      int64     `json:"answers"`
-	CorrectRate  float64   `json:"correct_rate"`
+	QuestionID      uuid.UUID `json:"question_id"`
+	Excerpt         string    `json:"excerpt"`
+	SubchapterTitle string    `json:"subchapter_title"`
+	ChapterTitle    string    `json:"chapter_title"`
+	Answers         int64     `json:"answers"`
+	CorrectRate     float64   `json:"correct_rate"`
 }
 
 func (h *Handler) stats(c *gin.Context) error {
@@ -83,13 +84,14 @@ func (h *Handler) stats(c *gin.Context) error {
 	}
 	hardest := make([]hardQuestion, len(rows))
 	for i, r := range rows {
-		hardest[i] = hardQuestion{r.QuestionID, r.Excerpt, r.ChapterTitle, r.Answers, r.CorrectRate}
+		hardest[i] = hardQuestion{r.QuestionID, r.Excerpt, r.SubchapterTitle, r.ChapterTitle, r.Answers, r.CorrectRate}
 	}
 	httpx.OK(c, http.StatusOK, gin.H{
 		"students_total":     s.StudentsTotal,
 		"students_active_7d": s.StudentsActive7d,
 		"attempts_7d":        s.Attempts7d,
 		"chapters":           gin.H{"published": s.ChaptersPublished, "draft": s.ChaptersDraft},
+		"subchapters":        gin.H{"published": s.SubchaptersPublished, "draft": s.SubchaptersDraft},
 		"questions":          gin.H{"published": s.QuestionsPublished, "draft": s.QuestionsDraft, "by_grade": byGrade},
 		"hardest_questions":  hardest,
 	})

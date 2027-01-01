@@ -24,7 +24,7 @@ func TestPracticeSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := migrate.New(pool, ms)
-	if _, err := m.Down(ctx, 1); err != nil {
+	if _, err := m.Down(ctx, len(ms)-2); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Up(ctx); err != nil {
@@ -48,9 +48,10 @@ func TestPracticeSchema(t *testing.T) {
 	}
 	user := id(`INSERT INTO users (name, email, password_hash, role, grade_level) VALUES ('Budi','b@x.id','h','STUDENT',7)`)
 	chapter := id(`INSERT INTO chapters (grade_id, title) VALUES (7,'Bab')`)
-	question := id(`INSERT INTO questions (chapter_id, difficulty, question_md) VALUES ($1,'EASY','q')`, chapter)
+	sub := id(`INSERT INTO subchapters (chapter_id, title) VALUES ($1,'Subbab')`, chapter)
+	question := id(`INSERT INTO questions (subchapter_id, difficulty, question_md) VALUES ($1,'EASY','q')`, sub)
 	option := id(`INSERT INTO question_options (question_id, position, content_md) VALUES ($1,1,'a')`, question)
-	attempt := id(`INSERT INTO quiz_attempts (user_id, chapter_id, difficulty_mode, total_questions) VALUES ($1,$2,'EASY',1)`, user, chapter)
+	attempt := id(`INSERT INTO quiz_attempts (user_id, subchapter_id, difficulty_mode, total_questions) VALUES ($1,$2,'EASY',1)`, user, sub)
 
 	rejects([2]string{"23514", "23514"}, `UPDATE quiz_attempts SET status='SUBMITTED', completed_at=now() WHERE id=$1`, attempt)
 	answer := `INSERT INTO attempt_answers (attempt_id, question_id, position, selected_option_id) VALUES ($1,$2,$3,$4)`
@@ -62,22 +63,22 @@ func TestPracticeSchema(t *testing.T) {
 	rejects([2]string{"23503", "23001"}, `DELETE FROM question_options WHERE id=$1`, option)
 
 	q := sqlcdb.New(pool)
-	var p sqlcdb.UpsertChapterProgressParams
-	if err := pool.QueryRow(ctx, `SELECT $1::uuid, $2::uuid`, user, chapter).Scan(&p.UserID, &p.ChapterID); err != nil {
+	var p sqlcdb.UpsertSubchapterProgressParams
+	if err := pool.QueryRow(ctx, `SELECT $1::uuid, $2::uuid`, user, sub).Scan(&p.UserID, &p.SubchapterID); err != nil {
 		t.Fatal(err)
 	}
 	for _, r := range []struct{ score, correct int16 }{{80, 8}, {60, 6}} {
 		p.Score, p.Correct, p.Total, p.AttemptedAt = r.score, int32(r.correct), 10, time.Now()
-		if err := q.UpsertChapterProgress(ctx, p); err != nil {
+		if err := q.UpsertSubchapterProgress(ctx, p); err != nil {
 			t.Fatal(err)
 		}
 	}
-	got, err := q.GetChapterProgress(ctx, sqlcdb.GetChapterProgressParams{UserID: p.UserID, ChapterID: p.ChapterID})
+	got, err := q.GetSubchapterProgress(ctx, sqlcdb.GetSubchapterProgressParams{UserID: p.UserID, SubchapterID: p.SubchapterID})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var correct, answered int
-	if err := pool.QueryRow(ctx, `SELECT total_correct, total_answered FROM user_chapter_progress`).Scan(&correct, &answered); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT total_correct, total_answered FROM user_subchapter_progress`).Scan(&correct, &answered); err != nil {
 		t.Fatal(err)
 	}
 	if got.BestScore != 80 || got.LastScore != 60 || got.AttemptsCount != 2 || got.AccuracyPct != 70 || correct != 14 || answered != 20 {
@@ -89,7 +90,7 @@ func TestPracticeSchema(t *testing.T) {
 	}
 	var left int
 	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM quiz_attempts) + (SELECT count(*) FROM attempt_answers)
-		+ (SELECT count(*) FROM user_chapter_progress)`).Scan(&left); err != nil || left != 0 {
+		+ (SELECT count(*) FROM user_subchapter_progress)`).Scan(&left); err != nil || left != 0 {
 		t.Fatalf("cascade: sisa %d, %v", left, err)
 	}
 }

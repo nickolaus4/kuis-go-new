@@ -12,26 +12,26 @@ import (
 	"github.com/google/uuid"
 )
 
-const getChapterProgress = `-- name: GetChapterProgress :one
+const getSubchapterProgress = `-- name: GetSubchapterProgress :one
 SELECT best_score, last_score, attempts_count, accuracy_pct::float8 AS accuracy_pct
-FROM user_chapter_progress WHERE user_id = $1 AND chapter_id = $2
+FROM user_subchapter_progress WHERE user_id = $1 AND subchapter_id = $2
 `
 
-type GetChapterProgressParams struct {
-	UserID    uuid.UUID
-	ChapterID uuid.UUID
+type GetSubchapterProgressParams struct {
+	UserID       uuid.UUID
+	SubchapterID uuid.UUID
 }
 
-type GetChapterProgressRow struct {
+type GetSubchapterProgressRow struct {
 	BestScore     int16
 	LastScore     int16
 	AttemptsCount int32
 	AccuracyPct   float64
 }
 
-func (q *Queries) GetChapterProgress(ctx context.Context, arg GetChapterProgressParams) (GetChapterProgressRow, error) {
-	row := q.db.QueryRow(ctx, getChapterProgress, arg.UserID, arg.ChapterID)
-	var i GetChapterProgressRow
+func (q *Queries) GetSubchapterProgress(ctx context.Context, arg GetSubchapterProgressParams) (GetSubchapterProgressRow, error) {
+	row := q.db.QueryRow(ctx, getSubchapterProgress, arg.UserID, arg.SubchapterID)
+	var i GetSubchapterProgressRow
 	err := row.Scan(
 		&i.BestScore,
 		&i.LastScore,
@@ -41,33 +41,42 @@ func (q *Queries) GetChapterProgress(ctx context.Context, arg GetChapterProgress
 	return i, err
 }
 
-const listNotStartedChapters = `-- name: ListNotStartedChapters :many
-SELECT c.id, c.title FROM chapters c
-WHERE c.grade_id = $1 AND c.is_published AND c.archived_at IS NULL
-  AND NOT EXISTS (SELECT 1 FROM user_chapter_progress p WHERE p.chapter_id = c.id AND p.user_id = $2)
-ORDER BY c.sort_order, c.id
+const listNotStartedSubchapters = `-- name: ListNotStartedSubchapters :many
+SELECT s.id, s.title, s.chapter_id, c.title AS chapter_title
+FROM subchapters s
+JOIN chapters c ON c.id = s.chapter_id AND c.is_published AND c.archived_at IS NULL
+WHERE c.grade_id = $1 AND s.is_published AND s.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM user_subchapter_progress p WHERE p.subchapter_id = s.id AND p.user_id = $2)
+ORDER BY c.sort_order, s.sort_order, s.id
 `
 
-type ListNotStartedChaptersParams struct {
+type ListNotStartedSubchaptersParams struct {
 	GradeID int16
 	UserID  uuid.UUID
 }
 
-type ListNotStartedChaptersRow struct {
-	ID    uuid.UUID
-	Title string
+type ListNotStartedSubchaptersRow struct {
+	ID           uuid.UUID
+	Title        string
+	ChapterID    uuid.UUID
+	ChapterTitle string
 }
 
-func (q *Queries) ListNotStartedChapters(ctx context.Context, arg ListNotStartedChaptersParams) ([]ListNotStartedChaptersRow, error) {
-	rows, err := q.db.Query(ctx, listNotStartedChapters, arg.GradeID, arg.UserID)
+func (q *Queries) ListNotStartedSubchapters(ctx context.Context, arg ListNotStartedSubchaptersParams) ([]ListNotStartedSubchaptersRow, error) {
+	rows, err := q.db.Query(ctx, listNotStartedSubchapters, arg.GradeID, arg.UserID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListNotStartedChaptersRow{}
+	items := []ListNotStartedSubchaptersRow{}
 	for rows.Next() {
-		var i ListNotStartedChaptersRow
-		if err := rows.Scan(&i.ID, &i.Title); err != nil {
+		var i ListNotStartedSubchaptersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.ChapterID,
+			&i.ChapterTitle,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -79,25 +88,29 @@ func (q *Queries) ListNotStartedChapters(ctx context.Context, arg ListNotStarted
 }
 
 const listProgressForUser = `-- name: ListProgressForUser :many
-SELECT p.chapter_id, c.title, c.grade_id, p.best_score, p.last_score, p.accuracy_pct::float8 AS accuracy_pct,
+SELECT p.subchapter_id, s.title AS subchapter_title, s.chapter_id, c.title AS chapter_title, c.grade_id,
+       p.best_score, p.last_score, p.accuracy_pct::float8 AS accuracy_pct,
        p.attempts_count, p.total_correct, p.total_answered, p.last_attempt_at
-FROM user_chapter_progress p
-JOIN chapters c ON c.id = p.chapter_id AND c.is_published AND c.archived_at IS NULL
+FROM user_subchapter_progress p
+JOIN subchapters s ON s.id = p.subchapter_id AND s.is_published AND s.archived_at IS NULL
+JOIN chapters c ON c.id = s.chapter_id AND c.is_published AND c.archived_at IS NULL
 WHERE p.user_id = $1
-ORDER BY c.grade_id, c.sort_order, c.id
+ORDER BY c.grade_id, c.sort_order, s.sort_order, s.id
 `
 
 type ListProgressForUserRow struct {
-	ChapterID     uuid.UUID
-	Title         string
-	GradeID       int16
-	BestScore     int16
-	LastScore     int16
-	AccuracyPct   float64
-	AttemptsCount int32
-	TotalCorrect  int32
-	TotalAnswered int32
-	LastAttemptAt time.Time
+	SubchapterID    uuid.UUID
+	SubchapterTitle string
+	ChapterID       uuid.UUID
+	ChapterTitle    string
+	GradeID         int16
+	BestScore       int16
+	LastScore       int16
+	AccuracyPct     float64
+	AttemptsCount   int32
+	TotalCorrect    int32
+	TotalAnswered   int32
+	LastAttemptAt   time.Time
 }
 
 func (q *Queries) ListProgressForUser(ctx context.Context, userID uuid.UUID) ([]ListProgressForUserRow, error) {
@@ -110,8 +123,10 @@ func (q *Queries) ListProgressForUser(ctx context.Context, userID uuid.UUID) ([]
 	for rows.Next() {
 		var i ListProgressForUserRow
 		if err := rows.Scan(
+			&i.SubchapterID,
+			&i.SubchapterTitle,
 			&i.ChapterID,
-			&i.Title,
+			&i.ChapterTitle,
 			&i.GradeID,
 			&i.BestScore,
 			&i.LastScore,
@@ -132,32 +147,34 @@ func (q *Queries) ListProgressForUser(ctx context.Context, userID uuid.UUID) ([]
 }
 
 const listSubmittedAttempts = `-- name: ListSubmittedAttempts :many
-SELECT a.id, a.user_id, a.chapter_id, a.difficulty_mode, a.status, a.total_questions, a.correct_count, a.score, a.time_limit_seconds, a.started_at, a.expires_at, a.completed_at, c.title AS chapter_title, count(*) OVER () AS total
+SELECT a.id, a.user_id, a.subchapter_id, a.difficulty_mode, a.status, a.total_questions, a.correct_count, a.score, a.time_limit_seconds, a.started_at, a.expires_at, a.completed_at, s.title AS subchapter_title, c.title AS chapter_title, count(*) OVER () AS total
 FROM quiz_attempts a
-JOIN chapters c ON c.id = a.chapter_id AND c.is_published AND c.archived_at IS NULL
+JOIN subchapters s ON s.id = a.subchapter_id AND s.is_published AND s.archived_at IS NULL
+JOIN chapters c ON c.id = s.chapter_id AND c.is_published AND c.archived_at IS NULL
 WHERE a.user_id = $1 AND a.status = 'SUBMITTED'
-  AND ($2::uuid IS NULL OR a.chapter_id = $2)
+  AND ($2::uuid IS NULL OR a.subchapter_id = $2)
 ORDER BY a.completed_at DESC, a.id
 LIMIT $4 OFFSET $3
 `
 
 type ListSubmittedAttemptsParams struct {
-	UserID    uuid.UUID
-	ChapterID uuid.NullUUID
-	RowOffset int32
-	RowLimit  int32
+	UserID       uuid.UUID
+	SubchapterID uuid.NullUUID
+	RowOffset    int32
+	RowLimit     int32
 }
 
 type ListSubmittedAttemptsRow struct {
-	QuizAttempt  QuizAttempt
-	ChapterTitle string
-	Total        int64
+	QuizAttempt     QuizAttempt
+	SubchapterTitle string
+	ChapterTitle    string
+	Total           int64
 }
 
 func (q *Queries) ListSubmittedAttempts(ctx context.Context, arg ListSubmittedAttemptsParams) ([]ListSubmittedAttemptsRow, error) {
 	rows, err := q.db.Query(ctx, listSubmittedAttempts,
 		arg.UserID,
-		arg.ChapterID,
+		arg.SubchapterID,
 		arg.RowOffset,
 		arg.RowLimit,
 	)
@@ -171,7 +188,7 @@ func (q *Queries) ListSubmittedAttempts(ctx context.Context, arg ListSubmittedAt
 		if err := rows.Scan(
 			&i.QuizAttempt.ID,
 			&i.QuizAttempt.UserID,
-			&i.QuizAttempt.ChapterID,
+			&i.QuizAttempt.SubchapterID,
 			&i.QuizAttempt.DifficultyMode,
 			&i.QuizAttempt.Status,
 			&i.QuizAttempt.TotalQuestions,
@@ -181,6 +198,7 @@ func (q *Queries) ListSubmittedAttempts(ctx context.Context, arg ListSubmittedAt
 			&i.QuizAttempt.StartedAt,
 			&i.QuizAttempt.ExpiresAt,
 			&i.QuizAttempt.CompletedAt,
+			&i.SubchapterTitle,
 			&i.ChapterTitle,
 			&i.Total,
 		); err != nil {
@@ -194,37 +212,37 @@ func (q *Queries) ListSubmittedAttempts(ctx context.Context, arg ListSubmittedAt
 	return items, nil
 }
 
-const upsertChapterProgress = `-- name: UpsertChapterProgress :exec
-INSERT INTO user_chapter_progress
-  (user_id, chapter_id, best_score, last_score, attempts_count, total_correct, total_answered, accuracy_pct, last_attempt_at)
+const upsertSubchapterProgress = `-- name: UpsertSubchapterProgress :exec
+INSERT INTO user_subchapter_progress
+  (user_id, subchapter_id, best_score, last_score, attempts_count, total_correct, total_answered, accuracy_pct, last_attempt_at)
 VALUES ($1, $2, $3::smallint, $3::smallint, 1,
         $4::int, $5::int,
         round($4::int * 100.0 / $5::int, 2), $6)
-ON CONFLICT (user_id, chapter_id) DO UPDATE SET
-  best_score      = GREATEST(user_chapter_progress.best_score, EXCLUDED.best_score),
+ON CONFLICT (user_id, subchapter_id) DO UPDATE SET
+  best_score      = GREATEST(user_subchapter_progress.best_score, EXCLUDED.best_score),
   last_score      = EXCLUDED.last_score,
-  attempts_count  = user_chapter_progress.attempts_count + 1,
-  total_correct   = user_chapter_progress.total_correct + EXCLUDED.total_correct,
-  total_answered  = user_chapter_progress.total_answered + EXCLUDED.total_answered,
-  accuracy_pct    = round((user_chapter_progress.total_correct + EXCLUDED.total_correct) * 100.0
-                          / (user_chapter_progress.total_answered + EXCLUDED.total_answered), 2),
+  attempts_count  = user_subchapter_progress.attempts_count + 1,
+  total_correct   = user_subchapter_progress.total_correct + EXCLUDED.total_correct,
+  total_answered  = user_subchapter_progress.total_answered + EXCLUDED.total_answered,
+  accuracy_pct    = round((user_subchapter_progress.total_correct + EXCLUDED.total_correct) * 100.0
+                          / (user_subchapter_progress.total_answered + EXCLUDED.total_answered), 2),
   last_attempt_at = EXCLUDED.last_attempt_at,
   updated_at      = now()
 `
 
-type UpsertChapterProgressParams struct {
-	UserID      uuid.UUID
-	ChapterID   uuid.UUID
-	Score       int16
-	Correct     int32
-	Total       int32
-	AttemptedAt time.Time
+type UpsertSubchapterProgressParams struct {
+	UserID       uuid.UUID
+	SubchapterID uuid.UUID
+	Score        int16
+	Correct      int32
+	Total        int32
+	AttemptedAt  time.Time
 }
 
-func (q *Queries) UpsertChapterProgress(ctx context.Context, arg UpsertChapterProgressParams) error {
-	_, err := q.db.Exec(ctx, upsertChapterProgress,
+func (q *Queries) UpsertSubchapterProgress(ctx context.Context, arg UpsertSubchapterProgressParams) error {
+	_, err := q.db.Exec(ctx, upsertSubchapterProgress,
 		arg.UserID,
-		arg.ChapterID,
+		arg.SubchapterID,
 		arg.Score,
 		arg.Correct,
 		arg.Total,

@@ -24,12 +24,22 @@ type Question struct {
 
 // Chapter adalah satu bab contoh.
 type Chapter struct {
-	Grade     int16
-	Title     string
-	Summary   string
-	Video     bool
-	Draft     bool
-	Questions []Question
+	Grade       int16
+	Title       string
+	Description string
+	Draft       bool
+	Subchapters []Subchapter
+}
+
+// Subchapter adalah satu subbab contoh. Nilai nol HideAnswers berarti kunci ditampilkan.
+type Subchapter struct {
+	Title            string
+	Summary          string
+	Video            bool
+	Draft            bool
+	TimeLimitMinutes int
+	HideAnswers      bool
+	Questions        []Question
 }
 
 // q membuat soal terbit; options dipisah "|".
@@ -52,12 +62,15 @@ func fixedID(parts ...string) uuid.UUID {
 }
 
 // ID mengembalikan UUID tetap bab.
-func (c Chapter) ID() uuid.UUID { return fixedID("chapter", c.Title) }
+func (c Chapter) ID() uuid.UUID { return fixedID("bab", c.Title) }
 
-// QuestionID mengembalikan UUID tetap soal ke-i (mulai 0) pada bab.
-func (c Chapter) QuestionID(i int) uuid.UUID { return fixedID("question", c.Title, strconv.Itoa(i)) }
+// ID mengembalikan UUID tetap subbab. Awalan "chapter" dipertahankan agar cocok dengan DB dev hasil migrasi.
+func (s Subchapter) ID() uuid.UUID { return fixedID("chapter", s.Title) }
+
+// QuestionID mengembalikan UUID tetap soal ke-i (mulai 0) pada subbab.
+func (s Subchapter) QuestionID(i int) uuid.UUID { return fixedID("question", s.Title, strconv.Itoa(i)) }
 
 // OptionID mengembalikan UUID tetap opsi ke-j pada soal ke-i; dipakai E2E untuk menjawab deterministik.
-func (c Chapter) OptionID(i, j int) uuid.UUID {
-	return fixedID("option", c.Title, strconv.Itoa(i), strconv.Itoa(j))
+func (s Subchapter) OptionID(i, j int) uuid.UUID {
+	return fixedID("option", s.Title, strconv.Itoa(i), strconv.Itoa(j))
 }

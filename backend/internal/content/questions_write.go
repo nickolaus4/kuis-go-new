@@ -90,7 +90,7 @@ func (h *Handler) createQuestion(c *gin.Context) error {
 			return err
 		}
 		row, err := q.CreateQuestion(ctx, sqlcdb.CreateQuestionParams{
-			ChapterID: *in.ChapterID, Difficulty: in.Difficulty, QuestionMd: in.QuestionMd,
+			SubchapterID: *in.SubchapterID, Difficulty: in.Difficulty, QuestionMd: in.QuestionMd,
 			ImageAssetID: nullID(in.ImageAssetID), ExplanationMd: in.ExplanationMd,
 			ExplanationYoutubeID: videoID, CreatedBy: author,
 		})
@@ -132,7 +132,7 @@ func (h *Handler) updateQuestion(c *gin.Context) error {
 			}
 		}
 		if _, err := q.UpdateQuestion(ctx, sqlcdb.UpdateQuestionParams{
-			ID: id, ChapterID: *in.ChapterID, Difficulty: in.Difficulty, QuestionMd: in.QuestionMd,
+			ID: id, SubchapterID: *in.SubchapterID, Difficulty: in.Difficulty, QuestionMd: in.QuestionMd,
 			ImageAssetID: nullID(in.ImageAssetID), ExplanationMd: in.ExplanationMd,
 			ExplanationYoutubeID: videoID, SortOrder: old.SortOrder,
 		}); err != nil {

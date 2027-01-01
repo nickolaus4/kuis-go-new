@@ -26,19 +26,22 @@ type questionCounts struct {
 	ByDifficulty difficultyCounts `json:"by_difficulty"` // hanya soal terbit
 }
 
+type subchapterCounts struct {
+	Total     int64 `json:"total"`
+	Published int64 `json:"published"`
+}
+
 type chapterDTO struct {
-	ID             uuid.UUID      `json:"id"`
-	GradeID        int16          `json:"grade_id"`
-	Title          string         `json:"title"`
-	SummaryMd      string         `json:"summary_md"`
-	YoutubeVideoID *string        `json:"youtube_video_id"`
-	SortOrder      int32          `json:"sort_order"`
-	IsPublished    bool           `json:"is_published"`
-	IsPremium      bool           `json:"is_premium"`
-	ArchivedAt     *time.Time     `json:"archived_at"`
-	QuestionCounts questionCounts `json:"question_counts"`
-	CreatedAt      time.Time      `json:"created_at"`
-	UpdatedAt      time.Time      `json:"updated_at"`
+	ID               uuid.UUID        `json:"id"`
+	GradeID          int16            `json:"grade_id"`
+	Title            string           `json:"title"`
+	DescriptionMd    string           `json:"description_md"`
+	SortOrder        int32            `json:"sort_order"`
+	IsPublished      bool             `json:"is_published"`
+	ArchivedAt       *time.Time       `json:"archived_at"`
+	SubchapterCounts subchapterCounts `json:"subchapter_counts"`
+	CreatedAt        time.Time        `json:"created_at"`
+	UpdatedAt        time.Time        `json:"updated_at"`
 }
 
 func toDTOs(ctx context.Context, q *sqlcdb.Queries, chapters []sqlcdb.Chapter) ([]chapterDTO, error) {
@@ -46,32 +49,20 @@ func toDTOs(ctx context.Context, q *sqlcdb.Queries, chapters []sqlcdb.Chapter) (
 	for i, ch := range chapters {
 		ids[i] = ch.ID
 	}
-	rows, err := q.CountQuestionsByChapter(ctx, ids)
+	rows, err := q.CountSubchaptersByChapter(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	counts := map[uuid.UUID]questionCounts{}
+	counts := map[uuid.UUID]subchapterCounts{}
 	for _, r := range rows {
-		n := counts[r.ChapterID]
-		n.Total += r.Total
-		n.Published += r.Published
-		switch r.Difficulty {
-		case "EASY":
-			n.ByDifficulty.Easy = r.Published
-		case "MEDIUM":
-			n.ByDifficulty.Medium = r.Published
-		case "HOTS":
-			n.ByDifficulty.Hots = r.Published
-		}
-		counts[r.ChapterID] = n
+		counts[r.ChapterID] = subchapterCounts{Total: r.Total, Published: r.Published}
 	}
 	out := make([]chapterDTO, len(chapters))
 	for i, ch := range chapters {
 		out[i] = chapterDTO{
-			ID: ch.ID, GradeID: ch.GradeID, Title: ch.Title, SummaryMd: ch.SummaryMd,
-			YoutubeVideoID: ch.YoutubeVideoID, SortOrder: ch.SortOrder, IsPublished: ch.IsPublished, IsPremium: ch.IsPremium,
-			ArchivedAt: ch.ArchivedAt, QuestionCounts: counts[ch.ID],
-			CreatedAt: ch.CreatedAt.UTC(), UpdatedAt: ch.UpdatedAt.UTC(),
+			ID: ch.ID, GradeID: ch.GradeID, Title: ch.Title, DescriptionMd: ch.DescriptionMd,
+			SortOrder: ch.SortOrder, IsPublished: ch.IsPublished, ArchivedAt: ch.ArchivedAt,
+			SubchapterCounts: counts[ch.ID], CreatedAt: ch.CreatedAt.UTC(), UpdatedAt: ch.UpdatedAt.UTC(),
 		}
 	}
 	return out, nil

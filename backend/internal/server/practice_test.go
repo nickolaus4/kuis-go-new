@@ -25,7 +25,7 @@ type attemptBody struct {
 
 type practiceApp struct {
 	*adminApp
-	chapter seed.Chapter
+	sub seed.Subchapter
 }
 
 func newPracticeApp(t *testing.T) practiceApp {
@@ -34,7 +34,7 @@ func newPracticeApp(t *testing.T) practiceApp {
 	if err := seed.Run(context.Background(), a.pool, images); err != nil {
 		t.Fatal(err)
 	}
-	return practiceApp{a, seed.Chapters()[0]}
+	return practiceApp{a, seed.Chapters()[0].Subchapters[0]}
 }
 
 func (a practiceApp) exec(sql string, args ...any) {
@@ -46,7 +46,7 @@ func (a practiceApp) exec(sql string, args ...any) {
 
 func (a practiceApp) start(mode string, count int, timed bool) (out attemptBody) {
 	a.t.Helper()
-	body := fmt.Sprintf(`{"chapter_id":%q,"difficulty_mode":%q,"question_count":%d,"timed":%t}`, a.chapter.ID(), mode, count, timed)
+	body := fmt.Sprintf(`{"subchapter_id":%q,"difficulty_mode":%q,"question_count":%d,"timed":%t}`, a.sub.ID(), mode, count, timed)
 	a.decode(a.call("POST", "/attempts", body, a.student, 201), &out)
 	return out
 }
@@ -92,7 +92,7 @@ func TestPracticeSession(t *testing.T) {
 		t.Fatalf("EASY = %d soal", n)
 	}
 	var draft int
-	for i, q := range a.chapter.Questions {
+	for i, q := range a.sub.Questions {
 		if q.Draft {
 			draft = i
 		}
@@ -103,7 +103,7 @@ func TestPracticeSession(t *testing.T) {
 		var order []string
 		for _, q := range at.Questions {
 			order = append(order, q.Difficulty)
-			if q.ID == a.chapter.QuestionID(draft).String() {
+			if q.ID == a.sub.QuestionID(draft).String() {
 				t.Fatal("soal draf muncul")
 			}
 		}
@@ -133,7 +133,7 @@ func TestPracticeSession(t *testing.T) {
 	}
 	contains(t, a.call("GET", path+"/review", "", a.student, 409).Body.String(), "ATTEMPT_NOT_SUBMITTED")
 
-	activeURL := "/me/attempts/active?chapter_id=" + a.chapter.ID().String()
+	activeURL := "/me/attempts/active?subchapter_id=" + a.sub.ID().String()
 	timed := a.start("MIXED", 10, true)
 	contains(t, a.call("GET", activeURL, "", a.student, 200).Body.String(), timed.ID, `"time_limit_seconds":540`)
 	a.exec(`UPDATE quiz_attempts SET expires_at = now() - interval '1 minute' WHERE id=$1`, timed.ID)
@@ -144,11 +144,12 @@ func TestPracticeSession(t *testing.T) {
 	a.call("POST", "/attempts/"+timed.ID+"/submit", "", a.student, 200)
 
 	for _, count := range []int{3, 25} {
-		a.call("POST", "/attempts", fmt.Sprintf(`{"chapter_id":%q,"difficulty_mode":"MIXED","question_count":%d}`, a.chapter.ID(), count), a.student, 422)
+		a.call("POST", "/attempts", fmt.Sprintf(`{"subchapter_id":%q,"difficulty_mode":"MIXED","question_count":%d}`, a.sub.ID(), count), a.student, 422)
 	}
-	a.exec(`UPDATE questions SET is_published=FALSE WHERE chapter_id=$1`, a.chapter.ID())
-	body := fmt.Sprintf(`{"chapter_id":%q,"difficulty_mode":"MIXED"}`, a.chapter.ID())
+	a.call("POST", "/attempts", fmt.Sprintf(`{"chapter_id":%q,"difficulty_mode":"MIXED"}`, a.sub.ID()), a.student, 400)
+	a.exec(`UPDATE questions SET is_published=FALSE WHERE subchapter_id=$1`, a.sub.ID())
+	body := fmt.Sprintf(`{"subchapter_id":%q,"difficulty_mode":"MIXED"}`, a.sub.ID())
 	contains(t, a.call("POST", "/attempts", body, a.student, 409).Body.String(), "NO_QUESTIONS_AVAILABLE")
-	a.exec(`UPDATE chapters SET is_published=FALSE WHERE id=$1`, a.chapter.ID())
+	a.exec(`UPDATE subchapters SET is_published=FALSE WHERE id=$1`, a.sub.ID())
 	a.call("POST", "/attempts", body, a.student, 404)
 }

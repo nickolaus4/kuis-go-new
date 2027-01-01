@@ -33,16 +33,18 @@ func (h *Handler) registerQuestions(admin *gin.RouterGroup) {
 }
 
 type questionItem struct {
-	ID          uuid.UUID  `json:"id"`
-	ChapterID   uuid.UUID  `json:"chapter_id"`
-	ChapterName string     `json:"chapter_title"`
-	GradeID     int16      `json:"grade_id"`
-	Difficulty  string     `json:"difficulty"`
-	Excerpt     string     `json:"question_excerpt"`
-	HasImage    bool       `json:"has_image"`
-	IsPublished bool       `json:"is_published"`
-	ArchivedAt  *time.Time `json:"archived_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
+	ID              uuid.UUID  `json:"id"`
+	SubchapterID    uuid.UUID  `json:"subchapter_id"`
+	SubchapterTitle string     `json:"subchapter_title"`
+	ChapterID       uuid.UUID  `json:"chapter_id"`
+	ChapterName     string     `json:"chapter_title"`
+	GradeID         int16      `json:"grade_id"`
+	Difficulty      string     `json:"difficulty"`
+	Excerpt         string     `json:"question_excerpt"`
+	HasImage        bool       `json:"has_image"`
+	IsPublished     bool       `json:"is_published"`
+	ArchivedAt      *time.Time `json:"archived_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
 func excerpt(s string) string {
@@ -92,6 +94,13 @@ func (h *Handler) listQuestions(c *gin.Context) error {
 		}
 		p.ChapterID = uuid.NullUUID{UUID: id, Valid: true}
 	}
+	if raw := c.Query("subchapter_id"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			invalid("subchapter_id")
+		}
+		p.SubchapterID = uuid.NullUUID{UUID: id, Valid: true}
+	}
 	positive := func(field string, def, limit int) int {
 		n, err := strconv.Atoi(c.DefaultQuery(field, strconv.Itoa(def)))
 		if err != nil || n < 1 || n > limit {
@@ -130,7 +139,7 @@ func (h *Handler) listQuestions(c *gin.Context) error {
 	items := make([]questionItem, len(rows))
 	for i, r := range rows {
 		items[i] = questionItem{
-			ID: r.Question.ID, ChapterID: r.Question.ChapterID, ChapterName: r.ChapterTitle, GradeID: r.GradeID,
+			ID: r.Question.ID, SubchapterID: r.Question.SubchapterID, SubchapterTitle: r.SubchapterTitle, ChapterID: r.ChapterID, ChapterName: r.ChapterTitle, GradeID: r.GradeID,
 			Difficulty: r.Question.Difficulty, Excerpt: excerpt(r.Question.QuestionMd),
 			HasImage: r.Question.ImageAssetID.Valid, IsPublished: r.Question.IsPublished,
 			ArchivedAt: r.Question.ArchivedAt, UpdatedAt: r.Question.UpdatedAt.UTC(),

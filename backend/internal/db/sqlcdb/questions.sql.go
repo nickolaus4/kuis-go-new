@@ -32,34 +32,34 @@ func (q *Queries) ClearCorrectFlags(ctx context.Context, questionID uuid.UUID) e
 	return err
 }
 
-const countQuestionsByChapter = `-- name: CountQuestionsByChapter :many
-SELECT chapter_id,
+const countQuestionsBySubchapter = `-- name: CountQuestionsBySubchapter :many
+SELECT subchapter_id,
        difficulty,
        count(*) AS total,
        count(*) FILTER (WHERE is_published) AS published
 FROM questions
-WHERE chapter_id = ANY($1::uuid[]) AND archived_at IS NULL
-GROUP BY chapter_id, difficulty
+WHERE subchapter_id = ANY($1::uuid[]) AND archived_at IS NULL
+GROUP BY subchapter_id, difficulty
 `
 
-type CountQuestionsByChapterRow struct {
-	ChapterID  uuid.UUID
-	Difficulty string
-	Total      int64
-	Published  int64
+type CountQuestionsBySubchapterRow struct {
+	SubchapterID uuid.UUID
+	Difficulty   string
+	Total        int64
+	Published    int64
 }
 
-func (q *Queries) CountQuestionsByChapter(ctx context.Context, chapterIds []uuid.UUID) ([]CountQuestionsByChapterRow, error) {
-	rows, err := q.db.Query(ctx, countQuestionsByChapter, chapterIds)
+func (q *Queries) CountQuestionsBySubchapter(ctx context.Context, subsubchapterIds []uuid.UUID) ([]CountQuestionsBySubchapterRow, error) {
+	rows, err := q.db.Query(ctx, countQuestionsBySubchapter, subsubchapterIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CountQuestionsByChapterRow{}
+	items := []CountQuestionsBySubchapterRow{}
 	for rows.Next() {
-		var i CountQuestionsByChapterRow
+		var i CountQuestionsBySubchapterRow
 		if err := rows.Scan(
-			&i.ChapterID,
+			&i.SubchapterID,
 			&i.Difficulty,
 			&i.Total,
 			&i.Published,
@@ -75,13 +75,13 @@ func (q *Queries) CountQuestionsByChapter(ctx context.Context, chapterIds []uuid
 }
 
 const createQuestion = `-- name: CreateQuestion :one
-INSERT INTO questions (chapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, created_by)
+INSERT INTO questions (subchapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, chapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, is_published, archived_at, created_by, created_at, updated_at
+RETURNING id, subchapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, is_published, archived_at, created_by, created_at, updated_at
 `
 
 type CreateQuestionParams struct {
-	ChapterID            uuid.UUID
+	SubchapterID         uuid.UUID
 	Difficulty           string
 	QuestionMd           string
 	ImageAssetID         uuid.NullUUID
@@ -93,7 +93,7 @@ type CreateQuestionParams struct {
 
 func (q *Queries) CreateQuestion(ctx context.Context, arg CreateQuestionParams) (Question, error) {
 	row := q.db.QueryRow(ctx, createQuestion,
-		arg.ChapterID,
+		arg.SubchapterID,
 		arg.Difficulty,
 		arg.QuestionMd,
 		arg.ImageAssetID,
@@ -105,7 +105,7 @@ func (q *Queries) CreateQuestion(ctx context.Context, arg CreateQuestionParams) 
 	var i Question
 	err := row.Scan(
 		&i.ID,
-		&i.ChapterID,
+		&i.SubchapterID,
 		&i.Difficulty,
 		&i.QuestionMd,
 		&i.ImageAssetID,
@@ -139,7 +139,7 @@ func (q *Queries) DeleteOption(ctx context.Context, arg DeleteOptionParams) (int
 }
 
 const getQuestionByID = `-- name: GetQuestionByID :one
-SELECT id, chapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, is_published, archived_at, created_by, created_at, updated_at FROM questions WHERE id = $1
+SELECT id, subchapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, is_published, archived_at, created_by, created_at, updated_at FROM questions WHERE id = $1
 `
 
 func (q *Queries) GetQuestionByID(ctx context.Context, id uuid.UUID) (Question, error) {
@@ -147,7 +147,7 @@ func (q *Queries) GetQuestionByID(ctx context.Context, id uuid.UUID) (Question, 
 	var i Question
 	err := row.Scan(
 		&i.ID,
-		&i.ChapterID,
+		&i.SubchapterID,
 		&i.Difficulty,
 		&i.QuestionMd,
 		&i.ImageAssetID,
@@ -229,38 +229,43 @@ func (q *Queries) ListOptionsByQuestion(ctx context.Context, questionID uuid.UUI
 }
 
 const listQuestionsAdmin = `-- name: ListQuestionsAdmin :many
-SELECT q.id, q.chapter_id, q.difficulty, q.question_md, q.image_asset_id, q.explanation_md, q.explanation_youtube_id, q.sort_order, q.is_published, q.archived_at, q.created_by, q.created_at, q.updated_at, c.title AS chapter_title, c.grade_id, count(*) OVER () AS total
+SELECT q.id, q.subchapter_id, q.difficulty, q.question_md, q.image_asset_id, q.explanation_md, q.explanation_youtube_id, q.sort_order, q.is_published, q.archived_at, q.created_by, q.created_at, q.updated_at, s.title AS subchapter_title, s.chapter_id, c.title AS chapter_title, c.grade_id, count(*) OVER () AS total
 FROM questions q
-JOIN chapters c ON c.id = q.chapter_id
+JOIN subchapters s ON s.id = q.subchapter_id
+JOIN chapters c ON c.id = s.chapter_id
 WHERE ($1::smallint IS NULL OR c.grade_id = $1)
-  AND ($2::uuid IS NULL OR q.chapter_id = $2)
-  AND ($3::text IS NULL OR q.difficulty = $3)
-  AND ($4::text IS NULL OR q.question_md ILIKE '%' || $4 || '%')
-  AND CASE $5::text
+  AND ($2::uuid IS NULL OR s.chapter_id = $2)
+  AND ($3::uuid IS NULL OR q.subchapter_id = $3)
+  AND ($4::text IS NULL OR q.difficulty = $4)
+  AND ($5::text IS NULL OR q.question_md ILIKE '%' || $5 || '%')
+  AND CASE $6::text
         WHEN 'archived'  THEN q.archived_at IS NOT NULL
         WHEN 'published' THEN q.archived_at IS NULL AND q.is_published
         WHEN 'draft'     THEN q.archived_at IS NULL AND NOT q.is_published
         ELSE q.archived_at IS NULL
       END
-ORDER BY c.grade_id, c.sort_order, q.sort_order, q.created_at, q.id
-LIMIT $7 OFFSET $6
+ORDER BY c.grade_id, c.sort_order, s.sort_order, q.sort_order, q.created_at, q.id
+LIMIT $8 OFFSET $7
 `
 
 type ListQuestionsAdminParams struct {
-	GradeID    *int16
-	ChapterID  uuid.NullUUID
-	Difficulty *string
-	Search     *string
-	Status     string
-	RowOffset  int32
-	RowLimit   int32
+	GradeID      *int16
+	ChapterID    uuid.NullUUID
+	SubchapterID uuid.NullUUID
+	Difficulty   *string
+	Search       *string
+	Status       string
+	RowOffset    int32
+	RowLimit     int32
 }
 
 type ListQuestionsAdminRow struct {
-	Question     Question
-	ChapterTitle string
-	GradeID      int16
-	Total        int64
+	Question        Question
+	SubchapterTitle string
+	ChapterID       uuid.UUID
+	ChapterTitle    string
+	GradeID         int16
+	Total           int64
 }
 
 // status: active (default) | published | draft | archived
@@ -269,6 +274,7 @@ func (q *Queries) ListQuestionsAdmin(ctx context.Context, arg ListQuestionsAdmin
 	rows, err := q.db.Query(ctx, listQuestionsAdmin,
 		arg.GradeID,
 		arg.ChapterID,
+		arg.SubchapterID,
 		arg.Difficulty,
 		arg.Search,
 		arg.Status,
@@ -284,7 +290,7 @@ func (q *Queries) ListQuestionsAdmin(ctx context.Context, arg ListQuestionsAdmin
 		var i ListQuestionsAdminRow
 		if err := rows.Scan(
 			&i.Question.ID,
-			&i.Question.ChapterID,
+			&i.Question.SubchapterID,
 			&i.Question.Difficulty,
 			&i.Question.QuestionMd,
 			&i.Question.ImageAssetID,
@@ -296,6 +302,8 @@ func (q *Queries) ListQuestionsAdmin(ctx context.Context, arg ListQuestionsAdmin
 			&i.Question.CreatedBy,
 			&i.Question.CreatedAt,
 			&i.Question.UpdatedAt,
+			&i.SubchapterTitle,
+			&i.ChapterID,
 			&i.ChapterTitle,
 			&i.GradeID,
 			&i.Total,
@@ -323,7 +331,7 @@ func (q *Queries) RestoreQuestion(ctx context.Context, id uuid.UUID) (int64, err
 }
 
 const setQuestionPublished = `-- name: SetQuestionPublished :one
-UPDATE questions SET is_published = $2 WHERE id = $1 AND archived_at IS NULL RETURNING id, chapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, is_published, archived_at, created_by, created_at, updated_at
+UPDATE questions SET is_published = $2 WHERE id = $1 AND archived_at IS NULL RETURNING id, subchapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, is_published, archived_at, created_by, created_at, updated_at
 `
 
 type SetQuestionPublishedParams struct {
@@ -336,7 +344,7 @@ func (q *Queries) SetQuestionPublished(ctx context.Context, arg SetQuestionPubli
 	var i Question
 	err := row.Scan(
 		&i.ID,
-		&i.ChapterID,
+		&i.SubchapterID,
 		&i.Difficulty,
 		&i.QuestionMd,
 		&i.ImageAssetID,
@@ -381,15 +389,15 @@ func (q *Queries) UpdateOption(ctx context.Context, arg UpdateOptionParams) (int
 
 const updateQuestion = `-- name: UpdateQuestion :one
 UPDATE questions
-SET chapter_id = $2, difficulty = $3, question_md = $4, image_asset_id = $5,
+SET subchapter_id = $2, difficulty = $3, question_md = $4, image_asset_id = $5,
     explanation_md = $6, explanation_youtube_id = $7, sort_order = $8
 WHERE id = $1
-RETURNING id, chapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, is_published, archived_at, created_by, created_at, updated_at
+RETURNING id, subchapter_id, difficulty, question_md, image_asset_id, explanation_md, explanation_youtube_id, sort_order, is_published, archived_at, created_by, created_at, updated_at
 `
 
 type UpdateQuestionParams struct {
 	ID                   uuid.UUID
-	ChapterID            uuid.UUID
+	SubchapterID         uuid.UUID
 	Difficulty           string
 	QuestionMd           string
 	ImageAssetID         uuid.NullUUID
@@ -401,7 +409,7 @@ type UpdateQuestionParams struct {
 func (q *Queries) UpdateQuestion(ctx context.Context, arg UpdateQuestionParams) (Question, error) {
 	row := q.db.QueryRow(ctx, updateQuestion,
 		arg.ID,
-		arg.ChapterID,
+		arg.SubchapterID,
 		arg.Difficulty,
 		arg.QuestionMd,
 		arg.ImageAssetID,
@@ -412,7 +420,7 @@ func (q *Queries) UpdateQuestion(ctx context.Context, arg UpdateQuestionParams) 
 	var i Question
 	err := row.Scan(
 		&i.ID,
-		&i.ChapterID,
+		&i.SubchapterID,
 		&i.Difficulty,
 		&i.QuestionMd,
 		&i.ImageAssetID,

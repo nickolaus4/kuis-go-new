@@ -7,11 +7,14 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"mathsmp/backend/internal/seed"
 )
 
 func TestSecurityRegression(t *testing.T) {
 	a := newPracticeApp(t)
-	chapter := a.chapter.ID().String()
+	sub := a.sub.ID().String()
+	chapter := seed.Chapters()[0].ID().String()
 	at := a.start("MIXED", 10, false)
 	question := at.Questions[0].ID
 
@@ -37,6 +40,8 @@ func TestSecurityRegression(t *testing.T) {
 		"POST /admin/students/%s/premium", "DELETE /admin/students/%s/premium/%s",
 		"GET /admin/chapters/%s", "PUT /admin/chapters/%s", "DELETE /admin/chapters/%s",
 		"PATCH /admin/chapters/%s/publish", "POST /admin/chapters/%s/restore",
+		"GET /admin/subchapters/%s", "PUT /admin/subchapters/%s", "DELETE /admin/subchapters/%s",
+		"PATCH /admin/subchapters/%s/publish", "POST /admin/subchapters/%s/restore",
 		"GET /admin/questions/%s", "PUT /admin/questions/%s", "DELETE /admin/questions/%s",
 		"PATCH /admin/questions/%s/publish", "POST /admin/questions/%s/restore",
 	} {
@@ -47,8 +52,8 @@ func TestSecurityRegression(t *testing.T) {
 	// Kunci tidak bocor di GET siswa selain /review (sebelum dan sesudah submit).
 	scan := func() {
 		for _, p := range []string{
-			"/auth/me", "/grades", "/grades/7/chapters", "/chapters/" + chapter, path,
-			"/me/attempts", "/me/attempts/active?chapter_id=" + chapter, "/me/progress",
+			"/auth/me", "/grades", "/grades/7/chapters", "/chapters/" + chapter, "/subchapters/" + sub, path,
+			"/me/attempts", "/me/attempts/active?subchapter_id=" + sub, "/me/progress",
 		} {
 			body := a.call("GET", p, "", a.student, 200).Body.String()
 			if strings.Contains(body, "is_correct") || strings.Contains(body, "explanation") {

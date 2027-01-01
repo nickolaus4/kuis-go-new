@@ -49,8 +49,9 @@ func TestQuestionSchema(t *testing.T) {
 	exec("seed", `
 		INSERT INTO chapters (grade_id, title) VALUES (7, 'Aljabar');
 		INSERT INTO media_assets (storage_key, original_filename, mime_type, size_bytes, sha256) VALUES ('k', 'a.png', 'image/png', 10, 'x');
-		INSERT INTO questions (chapter_id, difficulty, question_md, image_asset_id)
-		  SELECT c.id, 'EASY', 'Soal', m.id FROM chapters c, media_assets m;
+		INSERT INTO subchapters (chapter_id, title) SELECT id, 'Subbab' FROM chapters;
+		INSERT INTO questions (subchapter_id, difficulty, question_md, image_asset_id)
+		  SELECT s.id, 'EASY', 'Soal', m.id FROM subchapters s, media_assets m;
 		INSERT INTO question_options (question_id, position, content_md, is_correct)
 		  SELECT id, p, 'opsi', p = 1 FROM questions, generate_series(1, 2) p;`)
 
@@ -64,7 +65,7 @@ func TestQuestionSchema(t *testing.T) {
 	exec("svg", "UPDATE media_assets SET mime_type = 'image/svg+xml'", "23514")
 	exec("terlalu besar", "UPDATE media_assets SET size_bytes = 6000000", "23514")
 	// PostgreSQL 18 memakai 23001 untuk ON DELETE RESTRICT, versi lama 23503.
-	exec("hapus bab berisi soal", "DELETE FROM chapters", "23001", "23503")
+	exec("hapus bab berisi soal", "DELETE FROM subchapters", "23001", "23503")
 
 	q := sqlcdb.New(pool)
 	rows, err := q.ListQuestionsAdmin(ctx, sqlcdb.ListQuestionsAdminParams{Status: "active", RowLimit: 10})

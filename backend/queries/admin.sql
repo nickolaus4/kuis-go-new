@@ -9,24 +9,29 @@ SELECT
   (SELECT count(*) FROM quiz_attempts a WHERE a.status = 'SUBMITTED' AND a.completed_at >= now() - interval '7 days') AS attempts_7d,
   (SELECT count(*) FROM chapters c WHERE c.archived_at IS NULL AND c.is_published) AS chapters_published,
   (SELECT count(*) FROM chapters c WHERE c.archived_at IS NULL AND NOT c.is_published) AS chapters_draft,
+  (SELECT count(*) FROM subchapters s WHERE s.archived_at IS NULL AND s.is_published) AS subchapters_published,
+  (SELECT count(*) FROM subchapters s WHERE s.archived_at IS NULL AND NOT s.is_published) AS subchapters_draft,
   (SELECT count(*) FROM questions q WHERE q.archived_at IS NULL AND q.is_published) AS questions_published,
   (SELECT count(*) FROM questions q WHERE q.archived_at IS NULL AND NOT q.is_published) AS questions_draft;
 
 -- name: AdminQuestionsByGrade :many
 SELECT c.grade_id, count(*) AS total
-FROM questions q JOIN chapters c ON c.id = q.chapter_id
+FROM questions q
+JOIN subchapters s ON s.id = q.subchapter_id
+JOIN chapters c ON c.id = s.chapter_id
 WHERE q.archived_at IS NULL
 GROUP BY c.grade_id;
 
 -- name: AdminHardestQuestions :many
-SELECT q.id AS question_id, left(q.question_md, 120)::text AS excerpt, c.title AS chapter_title,
+SELECT q.id AS question_id, left(q.question_md, 120)::text AS excerpt, s.title AS subchapter_title, c.title AS chapter_title,
        count(*) AS answers,
        round(count(*) FILTER (WHERE aa.is_correct)::numeric / count(*), 4)::float8 AS correct_rate
 FROM attempt_answers aa
 JOIN questions q ON q.id = aa.question_id AND q.is_published AND q.archived_at IS NULL
-JOIN chapters c ON c.id = q.chapter_id
+JOIN subchapters s ON s.id = q.subchapter_id
+JOIN chapters c ON c.id = s.chapter_id
 WHERE aa.is_correct IS NOT NULL AND aa.selected_option_id IS NOT NULL
-GROUP BY q.id, c.title
+GROUP BY q.id, s.title, c.title
 HAVING count(*) >= 5
 ORDER BY correct_rate, answers DESC, q.id
 LIMIT 5;

@@ -48,32 +48,55 @@ func Run(ctx context.Context, pool *pgxpool.Pool, images *media.Handler) error {
 		if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return seedChapter(ctx, tx, c, order[c.Grade]) }); err != nil {
 			return fmt.Errorf("seed: bab %s: %w", c.Title, err)
 		}
-		if err := seedImages(ctx, pool, images, c); err != nil {
-			return fmt.Errorf("seed: gambar %s: %w", c.Title, err)
+		for _, s := range c.Subchapters {
+			if err := seedImages(ctx, pool, images, s); err != nil {
+				return fmt.Errorf("seed: gambar %s: %w", s.Title, err)
+			}
 		}
 	}
 	return nil
 }
 
 func seedChapter(ctx context.Context, tx pgx.Tx, c Chapter, order int) error {
+	_, err := tx.Exec(ctx, `INSERT INTO chapters (id, grade_id, title, description_md, sort_order, is_published)
+VALUES ($1,$2,$3,$4,$5,$6)
+ON CONFLICT (id) DO UPDATE SET grade_id = EXCLUDED.grade_id, title = EXCLUDED.title,
+description_md = EXCLUDED.description_md, sort_order = EXCLUDED.sort_order,
+is_published = EXCLUDED.is_published, archived_at = NULL`,
+		c.ID(), c.Grade, c.Title, c.Description, order, !c.Draft)
+	if err != nil {
+		return err
+	}
+	for i, s := range c.Subchapters {
+		if err := seedSubchapter(ctx, tx, c.ID(), s, i+1); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func seedSubchapter(ctx context.Context, tx pgx.Tx, chapterID uuid.UUID, c Subchapter, order int) error {
 	var video *string
 	if c.Video {
 		video = ptr(SampleVideoID)
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO chapters (id, grade_id, title, sort_order, summary_md, youtube_video_id, is_published)
-		VALUES ($1,$2,$3,$4,$5,$6,$7)
-		ON CONFLICT (id) DO UPDATE SET grade_id = EXCLUDED.grade_id, title = EXCLUDED.title, sort_order = EXCLUDED.sort_order,
-			summary_md = EXCLUDED.summary_md, youtube_video_id = EXCLUDED.youtube_video_id,
-			is_published = EXCLUDED.is_published, archived_at = NULL`,
-		c.ID(), c.Grade, c.Title, order, c.Summary, video, !c.Draft)
+	_, err := tx.Exec(ctx, `INSERT INTO subchapters (id, chapter_id, title, sort_order, summary_md, youtube_video_id,
+is_published, practice_time_limit_minutes, reveal_answers)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+ON CONFLICT (id) DO UPDATE SET chapter_id = EXCLUDED.chapter_id, title = EXCLUDED.title,
+sort_order = EXCLUDED.sort_order, summary_md = EXCLUDED.summary_md,
+youtube_video_id = EXCLUDED.youtube_video_id, is_published = EXCLUDED.is_published,
+practice_time_limit_minutes = EXCLUDED.practice_time_limit_minutes,
+reveal_answers = EXCLUDED.reveal_answers, archived_at = NULL`,
+		c.ID(), chapterID, c.Title, order, c.Summary, video, !c.Draft, c.TimeLimitMinutes, !c.HideAnswers)
 	if err != nil {
 		return err
 	}
 	for i, x := range c.Questions {
 		id := c.QuestionID(i)
-		_, err := tx.Exec(ctx, `INSERT INTO questions (id, chapter_id, difficulty, question_md, explanation_md, sort_order, is_published)
+		_, err := tx.Exec(ctx, `INSERT INTO questions (id, subchapter_id, difficulty, question_md, explanation_md, sort_order, is_published)
 			VALUES ($1,$2,$3,$4,$5,$6,$7)
-			ON CONFLICT (id) DO UPDATE SET chapter_id = EXCLUDED.chapter_id, difficulty = EXCLUDED.difficulty,
+			ON CONFLICT (id) DO UPDATE SET subchapter_id = EXCLUDED.subchapter_id, difficulty = EXCLUDED.difficulty,
 				question_md = EXCLUDED.question_md, explanation_md = EXCLUDED.explanation_md,
 				sort_order = EXCLUDED.sort_order, is_published = EXCLUDED.is_published, archived_at = NULL`,
 			id, c.ID(), x.Difficulty, x.Text, x.Explanation, i+1, !x.Draft)
@@ -105,7 +128,7 @@ func seedChapter(ctx context.Context, tx pgx.Tx, c Chapter, order int) error {
 }
 
 // seedImages mengunggah gambar hanya untuk soal yang belum punya gambar.
-func seedImages(ctx context.Context, pool *pgxpool.Pool, images *media.Handler, c Chapter) error {
+func seedImages(ctx context.Context, pool *pgxpool.Pool, images *media.Handler, c Subchapter) error {
 	for i, x := range c.Questions {
 		if !x.Image {
 			continue

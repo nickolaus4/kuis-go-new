@@ -22,18 +22,16 @@ type AttemptAnswer struct {
 }
 
 type Chapter struct {
-	ID             uuid.UUID
-	GradeID        int16
-	Title          string
-	SortOrder      int32
-	SummaryMd      string
-	YoutubeVideoID *string
-	IsPublished    bool
-	ArchivedAt     *time.Time
-	CreatedBy      uuid.NullUUID
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	IsPremium      bool
+	ID            uuid.UUID
+	GradeID       int16
+	Title         string
+	DescriptionMd string
+	SortOrder     int32
+	IsPublished   bool
+	ArchivedAt    *time.Time
+	CreatedBy     uuid.NullUUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type Grade struct {
@@ -68,7 +66,7 @@ type PremiumGrant struct {
 
 type Question struct {
 	ID                   uuid.UUID
-	ChapterID            uuid.UUID
+	SubchapterID         uuid.UUID
 	Difficulty           string
 	QuestionMd           string
 	ImageAssetID         uuid.NullUUID
@@ -95,7 +93,7 @@ type QuestionOption struct {
 type QuizAttempt struct {
 	ID               uuid.UUID
 	UserID           uuid.UUID
-	ChapterID        uuid.UUID
+	SubchapterID     uuid.UUID
 	DifficultyMode   string
 	Status           string
 	TotalQuestions   int16
@@ -118,6 +116,23 @@ type Session struct {
 	IpAddress  *netip.Addr
 }
 
+type Subchapter struct {
+	ID                       uuid.UUID
+	Title                    string
+	SortOrder                int32
+	SummaryMd                string
+	YoutubeVideoID           *string
+	IsPublished              bool
+	ArchivedAt               *time.Time
+	CreatedBy                uuid.NullUUID
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	IsPremium                bool
+	ChapterID                uuid.UUID
+	PracticeTimeLimitMinutes int16
+	RevealAnswers            bool
+}
+
 type User struct {
 	ID                uuid.UUID
 	Name              string
@@ -132,9 +147,9 @@ type User struct {
 	UpdatedAt         time.Time
 }
 
-type UserChapterProgress struct {
+type UserSubchapterProgress struct {
 	UserID        uuid.UUID
-	ChapterID     uuid.UUID
+	SubchapterID  uuid.UUID
 	BestScore     int16
 	LastScore     int16
 	AttemptsCount int32

@@ -79,7 +79,7 @@ func TestSubmitReviewProgress(t *testing.T) {
 			}
 		}
 		b, _ := json.Marshal(map[string]any{
-			"chapter_id": a.chapter.ID(), "difficulty": question["difficulty"], "question_md": question["question_md"],
+			"subchapter_id": a.sub.ID(), "difficulty": question["difficulty"], "question_md": question["question_md"],
 			"explanation_md": question["explanation_md"], "options": options,
 		})
 		return string(b)
@@ -105,14 +105,14 @@ func TestSubmitReviewProgress(t *testing.T) {
 	// not_started hanya berisi bab kelas siswa.
 	var progress struct {
 		NotStarted []struct {
-			ID string `json:"chapter_id"`
+			ID string `json:"subchapter_id"`
 		} `json:"not_started"`
 	}
 	a.decode(a.call("GET", "/me/progress", "", a.student, 200), &progress)
 	grades := map[int16]bool{}
 	for _, c := range progress.NotStarted {
 		var grade int16
-		if err := a.pool.QueryRow(context.Background(), `SELECT grade_id FROM chapters WHERE id=$1`, c.ID).Scan(&grade); err != nil {
+		if err := a.pool.QueryRow(context.Background(), `SELECT c.grade_id FROM subchapters s JOIN chapters c ON c.id=s.chapter_id WHERE s.id=$1`, c.ID).Scan(&grade); err != nil {
 			t.Fatal(err)
 		}
 		grades[grade] = true

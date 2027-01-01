@@ -117,7 +117,9 @@ func TestSchemaConstraints(t *testing.T) {
 	testutil.TruncateAll(t, pool)
 	ctx := context.Background()
 	const user = "INSERT INTO users (name, email, password_hash, role, grade_level) VALUES ('Ab', $1, 'x', $2, $3)"
-	const chapter = "INSERT INTO chapters (grade_id, title, youtube_video_id) VALUES ($1, 'Aljabar', $2)"
+	const chapter = "INSERT INTO chapters (grade_id, title) VALUES ($1, 'Aljabar')"
+	const video = "WITH c AS (INSERT INTO chapters (grade_id, title) VALUES ($1, 'Aljabar') RETURNING id) " +
+		"INSERT INTO subchapters (chapter_id, title, youtube_video_id) SELECT id, 'Variabel', $2 FROM c"
 	cases := []struct {
 		name, sql, code string
 		args            []any
@@ -127,9 +129,9 @@ func TestSchemaConstraints(t *testing.T) {
 		{"email huruf besar", user, "23514", []any{"A@b.id", "ADMIN", nil}},
 		{"role asing", user, "23514", []any{"g@b.id", "GURU", nil}},
 		{"siswa tanpa kelas", user, "23514", []any{"s@b.id", "STUDENT", nil}},
-		{"kelas asing", chapter, "23503", []any{10, nil}},
-		{"video id pendek", chapter, "23514", []any{7, "abc"}},
-		{"video id sah", chapter, "", []any{7, "dQw4w9WgXcQ"}},
+		{"kelas asing", chapter, "23503", []any{10}},
+		{"video id pendek", video, "23514", []any{7, "abc"}},
+		{"video id sah", video, "", []any{7, "dQw4w9WgXcQ"}},
 		{"ubah ke kelas 6", "UPDATE users SET grade_level = 6", "23514", nil},
 		// now() tetap dalam satu statement, jadi trigger diuji dengan membandingkan created_at.
 		{"trigger updated_at", `DO $$ BEGIN

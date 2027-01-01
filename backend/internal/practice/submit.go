@@ -62,15 +62,15 @@ func (h *Handler) submit(c *gin.Context) error {
 			if err != nil {
 				return err
 			}
-			err = q.UpsertChapterProgress(ctx, sqlcdb.UpsertChapterProgressParams{
-				UserID: userID, ChapterID: a.ChapterID, Score: score,
+			err = q.UpsertSubchapterProgress(ctx, sqlcdb.UpsertSubchapterProgressParams{
+				UserID: userID, SubchapterID: a.SubchapterID, Score: score,
 				Correct: int32(correct), Total: int32(a.TotalQuestions), AttemptedAt: *a.CompletedAt, //nolint:gosec // maksimal 50
 			})
 			if err != nil {
 				return err
 			}
 		}
-		p, err := q.GetChapterProgress(ctx, sqlcdb.GetChapterProgressParams{UserID: userID, ChapterID: a.ChapterID})
+		p, err := q.GetSubchapterProgress(ctx, sqlcdb.GetSubchapterProgressParams{UserID: userID, SubchapterID: a.SubchapterID})
 		if err != nil {
 			return err
 		}

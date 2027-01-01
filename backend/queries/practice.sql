@@ -2,7 +2,7 @@
 -- Acak N soal terbit, lalu urutkan Mudah → Sedang → HOTS (acak di dalam tingkat).
 SELECT s.id FROM (
   SELECT id, difficulty FROM questions
-  WHERE chapter_id = sqlc.arg(chapter_id) AND is_published AND archived_at IS NULL
+  WHERE subchapter_id = sqlc.arg(subchapter_id) AND is_published AND archived_at IS NULL
     AND (sqlc.narg(difficulty)::text IS NULL OR difficulty = sqlc.narg(difficulty))
   ORDER BY random()
   LIMIT sqlc.arg(row_limit)
@@ -10,8 +10,8 @@ SELECT s.id FROM (
 ORDER BY CASE s.difficulty WHEN 'EASY' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END, random();
 
 -- name: CreateAttempt :one
-INSERT INTO quiz_attempts (user_id, chapter_id, difficulty_mode, total_questions, time_limit_seconds, expires_at)
-VALUES (sqlc.arg(user_id), sqlc.arg(chapter_id), sqlc.arg(difficulty_mode), sqlc.arg(total_questions),
+INSERT INTO quiz_attempts (user_id, subchapter_id, difficulty_mode, total_questions, time_limit_seconds, expires_at)
+VALUES (sqlc.arg(user_id), sqlc.arg(subchapter_id), sqlc.arg(difficulty_mode), sqlc.arg(total_questions),
         sqlc.narg(time_limit_seconds)::int, now() + make_interval(secs => sqlc.narg(time_limit_seconds)::int))
 RETURNING id;
 
@@ -19,10 +19,11 @@ RETURNING id;
 INSERT INTO attempt_answers (attempt_id, question_id, position) VALUES ($1, $2, $3);
 
 -- name: GetAttemptForUser :one
-SELECT sqlc.embed(a), c.title AS chapter_title, c.grade_id, c.youtube_video_id,
+SELECT sqlc.embed(a), s.title AS subchapter_title, s.chapter_id, c.title AS chapter_title, c.grade_id, s.youtube_video_id,
        now()::timestamptz AS server_time
 FROM quiz_attempts a
-JOIN chapters c ON c.id = a.chapter_id
+JOIN subchapters s ON s.id = a.subchapter_id
+JOIN chapters c ON c.id = s.chapter_id
 WHERE a.id = $1 AND a.user_id = $2;
 
 -- name: ListAttemptItems :many
@@ -72,7 +73,7 @@ RETURNING *;
 
 -- name: GetActiveAttempt :one
 SELECT * FROM quiz_attempts
-WHERE user_id = $1 AND chapter_id = $2 AND status = 'IN_PROGRESS'
+WHERE user_id = $1 AND subchapter_id = $2 AND status = 'IN_PROGRESS'
   AND (expires_at IS NULL OR expires_at > now())
 ORDER BY started_at DESC
 LIMIT 1;

@@ -7,8 +7,6 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"mathsmp/backend/internal/admin"
 	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/content"
@@ -42,8 +40,7 @@ func TestRoutesDocumented(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var routes gin.RoutesInfo = h.Routes()
-	for _, r := range routes {
+	for _, r := range h.Routes() {
 		if key := r.Method + " " + pathParam.ReplaceAllString(r.Path, "{}"); !documented[key] {
 			t.Errorf("route belum didokumentasikan di docs/api.md: %s %s", r.Method, r.Path)
 		}

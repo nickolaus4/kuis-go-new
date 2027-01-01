@@ -12,32 +12,27 @@ import (
 )
 
 const listCatalogChapters = `-- name: ListCatalogChapters :many
-SELECT c.id, c.title, c.sort_order, c.is_premium,
-       (c.youtube_video_id IS NOT NULL)::boolean AS has_video,
-       count(q.id) FILTER (WHERE q.difficulty = 'EASY') AS easy,
-       count(q.id) FILTER (WHERE q.difficulty = 'MEDIUM') AS medium,
-       count(q.id) FILTER (WHERE q.difficulty = 'HOTS') AS hots,
-       count(q.id) AS total
+SELECT c.id, c.title, c.sort_order,
+       count(s.id) AS subchapter_count,
+       count(s.id) FILTER (WHERE s.is_premium) AS premium_count,
+       bool_or(s.youtube_video_id IS NOT NULL)::boolean AS has_video
 FROM chapters c
-LEFT JOIN questions q ON q.chapter_id = c.id AND q.is_published AND q.archived_at IS NULL
+JOIN subchapters s ON s.chapter_id = c.id AND s.is_published AND s.archived_at IS NULL
 WHERE c.grade_id = $1 AND c.is_published AND c.archived_at IS NULL
 GROUP BY c.id
 ORDER BY c.sort_order, c.created_at, c.id
 `
 
 type ListCatalogChaptersRow struct {
-	ID        uuid.UUID
-	Title     string
-	SortOrder int32
-	IsPremium bool
-	HasVideo  bool
-	Easy      int64
-	Medium    int64
-	Hots      int64
-	Total     int64
+	ID              uuid.UUID
+	Title           string
+	SortOrder       int32
+	SubchapterCount int64
+	PremiumCount    int64
+	HasVideo        bool
 }
 
-// Bab terbit satu kelas beserta hitungan soal terbit.
+// Bab terbit satu kelas yang punya >= 1 subbab terbit. locked_count dihitung di Go dari premium_count.
 func (q *Queries) ListCatalogChapters(ctx context.Context, gradeID int16) ([]ListCatalogChaptersRow, error) {
 	rows, err := q.db.Query(ctx, listCatalogChapters, gradeID)
 	if err != nil {
@@ -51,12 +46,9 @@ func (q *Queries) ListCatalogChapters(ctx context.Context, gradeID int16) ([]Lis
 			&i.ID,
 			&i.Title,
 			&i.SortOrder,
-			&i.IsPremium,
+			&i.SubchapterCount,
+			&i.PremiumCount,
 			&i.HasVideo,
-			&i.Easy,
-			&i.Medium,
-			&i.Hots,
-			&i.Total,
 		); err != nil {
 			return nil, err
 		}
@@ -72,6 +64,7 @@ const listCatalogGrades = `-- name: ListCatalogGrades :many
 SELECT g.id, g.name, count(c.id) AS chapter_count
 FROM grades g
 LEFT JOIN chapters c ON c.grade_id = g.id AND c.is_published AND c.archived_at IS NULL
+  AND EXISTS (SELECT 1 FROM subchapters s WHERE s.chapter_id = c.id AND s.is_published AND s.archived_at IS NULL)
 GROUP BY g.id
 ORDER BY g.sort_order
 `
@@ -92,6 +85,63 @@ func (q *Queries) ListCatalogGrades(ctx context.Context) ([]ListCatalogGradesRow
 	for rows.Next() {
 		var i ListCatalogGradesRow
 		if err := rows.Scan(&i.ID, &i.Name, &i.ChapterCount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCatalogSubchapters = `-- name: ListCatalogSubchapters :many
+SELECT s.id, s.title, s.sort_order, s.is_premium,
+       (s.youtube_video_id IS NOT NULL)::boolean AS has_video,
+       count(q.id) FILTER (WHERE q.difficulty = 'EASY') AS easy,
+       count(q.id) FILTER (WHERE q.difficulty = 'MEDIUM') AS medium,
+       count(q.id) FILTER (WHERE q.difficulty = 'HOTS') AS hots,
+       count(q.id) AS total
+FROM subchapters s
+LEFT JOIN questions q ON q.subchapter_id = s.id AND q.is_published AND q.archived_at IS NULL
+WHERE s.chapter_id = $1 AND s.is_published AND s.archived_at IS NULL
+GROUP BY s.id
+ORDER BY s.sort_order, s.created_at, s.id
+`
+
+type ListCatalogSubchaptersRow struct {
+	ID        uuid.UUID
+	Title     string
+	SortOrder int32
+	IsPremium bool
+	HasVideo  bool
+	Easy      int64
+	Medium    int64
+	Hots      int64
+	Total     int64
+}
+
+// Subbab terbit satu bab + hitungan soal terbit; sumber daftar sekaligus tetangga sebelum/sesudah.
+func (q *Queries) ListCatalogSubchapters(ctx context.Context, chapterID uuid.UUID) ([]ListCatalogSubchaptersRow, error) {
+	rows, err := q.db.Query(ctx, listCatalogSubchapters, chapterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCatalogSubchaptersRow{}
+	for rows.Next() {
+		var i ListCatalogSubchaptersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.SortOrder,
+			&i.IsPremium,
+			&i.HasVideo,
+			&i.Easy,
+			&i.Medium,
+			&i.Hots,
+			&i.Total,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

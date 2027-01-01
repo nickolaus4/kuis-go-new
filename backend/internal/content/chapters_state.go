@@ -32,7 +32,7 @@ func (h *Handler) publish(c *gin.Context) error {
 			return notFound(err)
 		}
 		if *req.IsPublished && old.ArchivedAt == nil {
-			if err := publishErrors(old.Title, old.SummaryMd); err != nil {
+			if err := titleErrors(old.Title); err != nil {
 				return err
 			}
 		}

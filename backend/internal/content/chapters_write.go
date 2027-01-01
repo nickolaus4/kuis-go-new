@@ -3,7 +3,6 @@ package content
 import (
 	"net/http"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -11,20 +10,17 @@ import (
 	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/db/sqlcdb"
 	"mathsmp/backend/internal/httpx"
-	"mathsmp/backend/internal/youtube"
 )
 
 type chapterInput struct {
-	GradeID      *int16  `json:"grade_id"`
-	Title        string  `json:"title"`
-	SummaryMd    string  `json:"summary_md"`
-	YoutubeInput *string `json:"youtube_input"`
-	IsPremium    *bool   `json:"is_premium"`
+	GradeID       *int16 `json:"grade_id"`
+	Title         string `json:"title"`
+	DescriptionMd string `json:"description_md"`
 }
 
-func bindChapter(c *gin.Context) (in chapterInput, videoID *string, err error) {
+func bindChapter(c *gin.Context) (in chapterInput, err error) {
 	if err := httpx.BindJSON(c, &in); err != nil {
-		return in, nil, err
+		return in, err
 	}
 	in.Title = strings.TrimSpace(in.Title)
 	var details []httpx.FieldError
@@ -32,27 +28,20 @@ func bindChapter(c *gin.Context) (in chapterInput, videoID *string, err error) {
 		details = append(details, gradeError())
 	}
 	// PostgreSQL menolak byte NUL di kolom teks.
-	if n := utf8.RuneCountInString(in.Title); n < 3 || n > 150 || strings.ContainsRune(in.Title, 0) {
+	if !validText(in.Title, 3, 150) {
 		details = append(details, httpx.FieldError{Field: "title", Message: "judul harus 3–150 karakter"})
 	}
-	if utf8.RuneCountInString(in.SummaryMd) > 20000 || strings.ContainsRune(in.SummaryMd, 0) {
-		details = append(details, httpx.FieldError{Field: "summary_md", Message: "maksimal 20000 karakter"})
-	}
-	if in.YoutubeInput != nil {
-		id, verr := youtube.Field("youtube_input", *in.YoutubeInput)
-		if verr != nil {
-			details = append(details, httpx.AsAppError(verr).Details...)
-		}
-		videoID = id
+	if !validText(in.DescriptionMd, 0, 5000) {
+		details = append(details, httpx.FieldError{Field: "description_md", Message: "maksimal 5000 karakter"})
 	}
 	if details != nil {
-		return in, nil, httpx.Validation(details...)
+		return in, httpx.Validation(details...)
 	}
-	return in, videoID, nil
+	return in, nil
 }
 
 func (h *Handler) create(c *gin.Context) error {
-	in, videoID, err := bindChapter(c)
+	in, err := bindChapter(c)
 	if err != nil {
 		return err
 	}
@@ -70,8 +59,7 @@ func (h *Handler) create(c *gin.Context) error {
 		}
 		ch, err = q.CreateChapter(ctx, sqlcdb.CreateChapterParams{
 			GradeID: *in.GradeID, Title: in.Title, SortOrder: last + 1,
-			SummaryMd: in.SummaryMd, YoutubeVideoID: videoID, CreatedBy: author,
-			IsPremium: in.IsPremium != nil && *in.IsPremium,
+			DescriptionMd: in.DescriptionMd, CreatedBy: author,
 		})
 		return err
 	})
@@ -86,7 +74,7 @@ func (h *Handler) update(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	in, videoID, err := bindChapter(c)
+	in, err := bindChapter(c)
 	if err != nil {
 		return err
 	}
@@ -98,18 +86,7 @@ func (h *Handler) update(c *gin.Context) error {
 		if err != nil {
 			return notFound(err)
 		}
-		// Bab yang sudah terbit tidak boleh diubah menjadi tidak memenuhi syarat.
-		if old.IsPublished {
-			if err := publishErrors(in.Title, in.SummaryMd); err != nil {
-				return err
-			}
-		}
 		order := old.SortOrder
-		// Field yang tidak dikirim tidak boleh membuka kunci bab.
-		isPremium := old.IsPremium
-		if in.IsPremium != nil {
-			isPremium = *in.IsPremium
-		}
 		if *in.GradeID != old.GradeID {
 			last, err := q.MaxChapterSortOrder(ctx, *in.GradeID)
 			if err != nil {
@@ -119,7 +96,7 @@ func (h *Handler) update(c *gin.Context) error {
 		}
 		ch, err = q.UpdateChapter(ctx, sqlcdb.UpdateChapterParams{
 			ID: id, GradeID: *in.GradeID, Title: in.Title, SortOrder: order,
-			SummaryMd: in.SummaryMd, YoutubeVideoID: videoID, IsPremium: isPremium,
+			DescriptionMd: in.DescriptionMd,
 		})
 		return err
 	})

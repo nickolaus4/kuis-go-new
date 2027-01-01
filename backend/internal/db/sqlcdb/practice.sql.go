@@ -24,7 +24,7 @@ func (q *Queries) CountCorrectAnswers(ctx context.Context, attemptID uuid.UUID) 
 }
 
 const createAttempt = `-- name: CreateAttempt :one
-INSERT INTO quiz_attempts (user_id, chapter_id, difficulty_mode, total_questions, time_limit_seconds, expires_at)
+INSERT INTO quiz_attempts (user_id, subchapter_id, difficulty_mode, total_questions, time_limit_seconds, expires_at)
 VALUES ($1, $2, $3, $4,
         $5::int, now() + make_interval(secs => $5::int))
 RETURNING id
@@ -32,7 +32,7 @@ RETURNING id
 
 type CreateAttemptParams struct {
 	UserID           uuid.UUID
-	ChapterID        uuid.UUID
+	SubchapterID     uuid.UUID
 	DifficultyMode   string
 	TotalQuestions   int16
 	TimeLimitSeconds *int32
@@ -41,7 +41,7 @@ type CreateAttemptParams struct {
 func (q *Queries) CreateAttempt(ctx context.Context, arg CreateAttemptParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createAttempt,
 		arg.UserID,
-		arg.ChapterID,
+		arg.SubchapterID,
 		arg.DifficultyMode,
 		arg.TotalQuestions,
 		arg.TimeLimitSeconds,
@@ -56,7 +56,7 @@ UPDATE quiz_attempts
 SET status = 'SUBMITTED', correct_count = $1::smallint,
     score = $2::smallint, completed_at = now()
 WHERE id = $3
-RETURNING id, user_id, chapter_id, difficulty_mode, status, total_questions, correct_count, score, time_limit_seconds, started_at, expires_at, completed_at
+RETURNING id, user_id, subchapter_id, difficulty_mode, status, total_questions, correct_count, score, time_limit_seconds, started_at, expires_at, completed_at
 `
 
 type FinalizeAttemptParams struct {
@@ -71,7 +71,7 @@ func (q *Queries) FinalizeAttempt(ctx context.Context, arg FinalizeAttemptParams
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
-		&i.ChapterID,
+		&i.SubchapterID,
 		&i.DifficultyMode,
 		&i.Status,
 		&i.TotalQuestions,
@@ -86,25 +86,25 @@ func (q *Queries) FinalizeAttempt(ctx context.Context, arg FinalizeAttemptParams
 }
 
 const getActiveAttempt = `-- name: GetActiveAttempt :one
-SELECT id, user_id, chapter_id, difficulty_mode, status, total_questions, correct_count, score, time_limit_seconds, started_at, expires_at, completed_at FROM quiz_attempts
-WHERE user_id = $1 AND chapter_id = $2 AND status = 'IN_PROGRESS'
+SELECT id, user_id, subchapter_id, difficulty_mode, status, total_questions, correct_count, score, time_limit_seconds, started_at, expires_at, completed_at FROM quiz_attempts
+WHERE user_id = $1 AND subchapter_id = $2 AND status = 'IN_PROGRESS'
   AND (expires_at IS NULL OR expires_at > now())
 ORDER BY started_at DESC
 LIMIT 1
 `
 
 type GetActiveAttemptParams struct {
-	UserID    uuid.UUID
-	ChapterID uuid.UUID
+	UserID       uuid.UUID
+	SubchapterID uuid.UUID
 }
 
 func (q *Queries) GetActiveAttempt(ctx context.Context, arg GetActiveAttemptParams) (QuizAttempt, error) {
-	row := q.db.QueryRow(ctx, getActiveAttempt, arg.UserID, arg.ChapterID)
+	row := q.db.QueryRow(ctx, getActiveAttempt, arg.UserID, arg.SubchapterID)
 	var i QuizAttempt
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
-		&i.ChapterID,
+		&i.SubchapterID,
 		&i.DifficultyMode,
 		&i.Status,
 		&i.TotalQuestions,
@@ -119,10 +119,11 @@ func (q *Queries) GetActiveAttempt(ctx context.Context, arg GetActiveAttemptPara
 }
 
 const getAttemptForUser = `-- name: GetAttemptForUser :one
-SELECT a.id, a.user_id, a.chapter_id, a.difficulty_mode, a.status, a.total_questions, a.correct_count, a.score, a.time_limit_seconds, a.started_at, a.expires_at, a.completed_at, c.title AS chapter_title, c.grade_id, c.youtube_video_id,
+SELECT a.id, a.user_id, a.subchapter_id, a.difficulty_mode, a.status, a.total_questions, a.correct_count, a.score, a.time_limit_seconds, a.started_at, a.expires_at, a.completed_at, s.title AS subchapter_title, s.chapter_id, c.title AS chapter_title, c.grade_id, s.youtube_video_id,
        now()::timestamptz AS server_time
 FROM quiz_attempts a
-JOIN chapters c ON c.id = a.chapter_id
+JOIN subchapters s ON s.id = a.subchapter_id
+JOIN chapters c ON c.id = s.chapter_id
 WHERE a.id = $1 AND a.user_id = $2
 `
 
@@ -132,11 +133,13 @@ type GetAttemptForUserParams struct {
 }
 
 type GetAttemptForUserRow struct {
-	QuizAttempt    QuizAttempt
-	ChapterTitle   string
-	GradeID        int16
-	YoutubeVideoID *string
-	ServerTime     time.Time
+	QuizAttempt     QuizAttempt
+	SubchapterTitle string
+	ChapterID       uuid.UUID
+	ChapterTitle    string
+	GradeID         int16
+	YoutubeVideoID  *string
+	ServerTime      time.Time
 }
 
 func (q *Queries) GetAttemptForUser(ctx context.Context, arg GetAttemptForUserParams) (GetAttemptForUserRow, error) {
@@ -145,7 +148,7 @@ func (q *Queries) GetAttemptForUser(ctx context.Context, arg GetAttemptForUserPa
 	err := row.Scan(
 		&i.QuizAttempt.ID,
 		&i.QuizAttempt.UserID,
-		&i.QuizAttempt.ChapterID,
+		&i.QuizAttempt.SubchapterID,
 		&i.QuizAttempt.DifficultyMode,
 		&i.QuizAttempt.Status,
 		&i.QuizAttempt.TotalQuestions,
@@ -155,6 +158,8 @@ func (q *Queries) GetAttemptForUser(ctx context.Context, arg GetAttemptForUserPa
 		&i.QuizAttempt.StartedAt,
 		&i.QuizAttempt.ExpiresAt,
 		&i.QuizAttempt.CompletedAt,
+		&i.SubchapterTitle,
+		&i.ChapterID,
 		&i.ChapterTitle,
 		&i.GradeID,
 		&i.YoutubeVideoID,
@@ -276,7 +281,7 @@ func (q *Queries) ListAttemptOptions(ctx context.Context, attemptID uuid.UUID) (
 }
 
 const lockAttemptForUpdate = `-- name: LockAttemptForUpdate :one
-SELECT a.id, a.user_id, a.chapter_id, a.difficulty_mode, a.status, a.total_questions, a.correct_count, a.score, a.time_limit_seconds, a.started_at, a.expires_at, a.completed_at, COALESCE(now() > a.expires_at + interval '10 seconds', FALSE)::boolean AS expired
+SELECT a.id, a.user_id, a.subchapter_id, a.difficulty_mode, a.status, a.total_questions, a.correct_count, a.score, a.time_limit_seconds, a.started_at, a.expires_at, a.completed_at, COALESCE(now() > a.expires_at + interval '10 seconds', FALSE)::boolean AS expired
 FROM quiz_attempts a
 WHERE a.id = $1 AND a.user_id = $2
 FOR UPDATE
@@ -299,7 +304,7 @@ func (q *Queries) LockAttemptForUpdate(ctx context.Context, arg LockAttemptForUp
 	err := row.Scan(
 		&i.QuizAttempt.ID,
 		&i.QuizAttempt.UserID,
-		&i.QuizAttempt.ChapterID,
+		&i.QuizAttempt.SubchapterID,
 		&i.QuizAttempt.DifficultyMode,
 		&i.QuizAttempt.Status,
 		&i.QuizAttempt.TotalQuestions,
@@ -333,7 +338,7 @@ func (q *Queries) OptionBelongsToQuestion(ctx context.Context, arg OptionBelongs
 const pickQuestions = `-- name: PickQuestions :many
 SELECT s.id FROM (
   SELECT id, difficulty FROM questions
-  WHERE chapter_id = $1 AND is_published AND archived_at IS NULL
+  WHERE subchapter_id = $1 AND is_published AND archived_at IS NULL
     AND ($2::text IS NULL OR difficulty = $2)
   ORDER BY random()
   LIMIT $3
@@ -342,14 +347,14 @@ ORDER BY CASE s.difficulty WHEN 'EASY' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END, r
 `
 
 type PickQuestionsParams struct {
-	ChapterID  uuid.UUID
-	Difficulty *string
-	RowLimit   int32
+	SubchapterID uuid.UUID
+	Difficulty   *string
+	RowLimit     int32
 }
 
 // Acak N soal terbit, lalu urutkan Mudah → Sedang → HOTS (acak di dalam tingkat).
 func (q *Queries) PickQuestions(ctx context.Context, arg PickQuestionsParams) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, pickQuestions, arg.ChapterID, arg.Difficulty, arg.RowLimit)
+	rows, err := q.db.Query(ctx, pickQuestions, arg.SubchapterID, arg.Difficulty, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}

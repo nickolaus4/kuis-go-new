@@ -31,7 +31,7 @@ func (h *Handler) publishQuestion(c *gin.Context) error {
 			return httpx.NotFound()
 		}
 		if *req.IsPublished {
-			ch, err := q.GetChapterByID(ctx, row.ChapterID)
+			sub, err := q.GetSubchapterByID(ctx, row.SubchapterID)
 			if err != nil {
 				return err
 			}
@@ -40,8 +40,8 @@ func (h *Handler) publishQuestion(c *gin.Context) error {
 				return err
 			}
 			details := explanationErrors(row.ExplanationMd)
-			if ch.ArchivedAt != nil {
-				details = append(details, httpx.FieldError{Field: "chapter_id", Message: "bab sudah diarsipkan"})
+			if sub.Subchapter.ArchivedAt != nil || sub.ChapterArchivedAt != nil {
+				details = append(details, httpx.FieldError{Field: "subchapter_id", Message: "subbab atau bab sudah diarsipkan"})
 			}
 			correct := 0
 			for _, o := range options {

@@ -18,6 +18,10 @@ func TestRunIdempotent(t *testing.T) {
 		if err := Run(context.Background(), pool, images); err != nil {
 			t.Fatal(err)
 		}
+		var babs, subs, publishedSubs int
+		if err := pool.QueryRow(context.Background(), `SELECT (SELECT count(*) FROM chapters), count(*), count(*) FILTER (WHERE is_published) FROM subchapters`).Scan(&babs, &subs, &publishedSubs); err != nil || babs != 5 || subs != 7 || publishedSubs != 6 {
+			t.Fatalf("bab=%d subbab=%d terbit=%d err=%v", babs, subs, publishedSubs, err)
+		}
 		var total, published, media, bad int
 		err := pool.QueryRow(context.Background(), `SELECT count(*), count(*) FILTER (WHERE is_published),
 			(SELECT count(*) FROM media_assets),

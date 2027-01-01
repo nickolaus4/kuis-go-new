@@ -413,3 +413,11 @@ Host Windows tanpa `make`: perintah setara dijalankan lewat Docker Compose, kont
  frontend/tests/e2e/layout.spec.ts                             | 40 ++++++++++++++++
  39 files changed, 239 insertions(+), 130 deletions(-)
 ```
+
+## 2027-01-01 - T-801 - Bab berisi Subbab (DB + backend)
+
+**Perubahan** - migrasi 000007, query sqlc, API admin bab/subbab, katalog, rename latihan/statistik, seed, `database/` v7, `docs/api.md`.
+
+**Lulus** - `gofmt`, `go vet`, golangci-lint (0 isu), `go test -p 1 ./...`, `-race` untuk `internal/server`, backfill 6-7-6, seed idempoten; frontend lint (1 warning lama), typecheck, Vitest 65.
+
+**Catatan** - DB dev belum dimigrasi (container masih kode lama). Frontend belum mengikuti kontrak baru sampai T-804..T-809, jadi E2E belum dijalankan. `make` tidak tersedia; perintah setara dijalankan langsung.

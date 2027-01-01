@@ -24,7 +24,7 @@ const (
 	minSummaryRune = 20
 )
 
-// Handler melayani /admin/chapters dan /admin/questions.
+// Handler melayani /admin/chapters, /admin/subchapters, dan /admin/questions.
 type Handler struct{ pool *pgxpool.Pool }
 
 // NewHandler membuat Handler.
@@ -41,6 +41,7 @@ func (h *Handler) Register(admin *gin.RouterGroup) {
 	g.DELETE("/:id", httpx.H(h.archive))
 	g.PATCH("/:id/publish", httpx.H(h.publish))
 	g.POST("/:id/restore", httpx.H(h.restore))
+	h.registerSubchapters(admin)
 	h.registerQuestions(admin)
 }
 
@@ -69,15 +70,22 @@ func gradeError() httpx.FieldError {
 	return httpx.FieldError{Field: "grade_id", Message: "pilih kelas 7, 8, atau 9"}
 }
 
-// write menjalankan fn dalam transaksi yang memegang kunci tulis bab, sehingga urutan
+// write menjalankan fn dalam transaksi yang memegang kunci tulis konten, sehingga urutan
 // (sort_order) dan syarat terbit tidak balapan antar admin.
 func (h *Handler) write(ctx context.Context, fn func(q *sqlcdb.Queries) error) error {
 	return db.WithTx(ctx, h.pool, func(q *sqlcdb.Queries) error {
-		if err := q.LockChapterWrites(ctx); err != nil {
+		if err := q.LockContentWrites(ctx); err != nil {
 			return err
 		}
 		return fn(q)
 	})
+}
+
+func titleErrors(title string) error {
+	if n := utf8.RuneCountInString(title); n < 3 || n > 150 {
+		return publishRequirements([]httpx.FieldError{{Field: "title", Message: "judul harus 3–150 karakter"}})
+	}
+	return nil
 }
 
 func publishErrors(title, summary string) error {
