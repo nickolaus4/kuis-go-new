@@ -24,7 +24,7 @@ export function SampleQuestion() {
   return (
     <section
       aria-labelledby="contoh-soal"
-      className="relative rounded-2xl border-2 border-primary-600 bg-white p-5 sm:p-6"
+      className="relative rounded-card border-t-4 border-gold-500 bg-card p-5 text-slate-900 shadow-card sm:p-6"
       data-testid="sample-question"
     >
       <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-primary-700">
@@ -91,7 +91,7 @@ export function SampleQuestion() {
             <button
               type="button"
               onClick={() => setPicked(null)}
-              className="mt-4 text-sm font-semibold text-primary-600 underline underline-offset-4 hover:text-primary-800"
+              className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-600 underline underline-offset-4 hover:text-primary-800"
             >
               Coba lagi
             </button>

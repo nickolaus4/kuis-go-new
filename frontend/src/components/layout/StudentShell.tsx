@@ -19,8 +19,8 @@ const NAV = [
 ];
 
 const linkBase =
-  "rounded-md px-3 py-2 text-[0.95rem] font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700";
-const linkActive = "bg-primary-50 text-primary-700";
+  "flex min-h-11 items-center rounded-md px-3 text-[0.95rem] font-bold text-primary-100 hover:bg-white/10 hover:text-white";
+const linkActive = "bg-white/10 text-white shadow-[inset_0_-3px_0_var(--color-gold-500)]";
 
 /** Kerangka halaman siswa: header dengan navigasi, nama, kelas, dan tombol keluar. */
 export function StudentShell({ user, children }: { user: User; children: ReactNode }) {
@@ -28,7 +28,7 @@ export function StudentShell({ user, children }: { user: User; children: ReactNo
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b-4 border-gold-500 bg-brand-navy">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-6">
             <Logo href="/belajar" />
@@ -47,15 +47,15 @@ export function StudentShell({ user, children }: { user: User; children: ReactNo
           </div>
 
           <div className="hidden items-center gap-3 md:flex" data-testid="user-menu">
-            <span className="text-sm font-semibold text-slate-800">{user.name}</span>
+            <span className="text-sm font-semibold text-white">{user.name}</span>
             {user.grade_level && <Badge tone="primary">{gradeLabel(user.grade_level)}</Badge>}
             {user.premium?.active && <Badge tone="success">Premium</Badge>}
-            <LogoutButton redirectTo={STUDENT_LOGIN} />
+            <LogoutButton redirectTo={STUDENT_LOGIN} className="text-white hover:bg-white/10 active:bg-white/20" />
           </div>
 
           <button
             type="button"
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-primary-600 hover:bg-primary-50 md:hidden"
+            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-white hover:bg-white/10 md:hidden"
             aria-expanded={open}
             aria-controls="student-mobile-menu"
             onClick={() => setOpen((v) => !v)}
@@ -66,9 +66,9 @@ export function StudentShell({ user, children }: { user: User; children: ReactNo
 
         <div
           id="student-mobile-menu"
-          className={cn("border-t border-slate-200 px-4 py-3 md:hidden", !open && "hidden")}
+          className={cn("border-t border-white/15 px-4 py-3 md:hidden", !open && "hidden")}
         >
-          <p className="flex items-center gap-2 pb-3 text-sm font-semibold text-slate-800">
+          <p className="flex items-center gap-2 pb-3 text-sm font-semibold text-white">
             {user.name}
             {user.grade_level && <Badge tone="primary">{gradeLabel(user.grade_level)}</Badge>}
             {user.premium?.active && <Badge tone="success">Premium</Badge>}
@@ -87,7 +87,7 @@ export function StudentShell({ user, children }: { user: User; children: ReactNo
             ))}
           </nav>
           <div className="pt-2">
-            <LogoutButton redirectTo={STUDENT_LOGIN} className="w-full justify-start px-3" />
+            <LogoutButton redirectTo={STUDENT_LOGIN} className="w-full justify-start px-3 text-white hover:bg-white/10 active:bg-white/20" />
           </div>
         </div>
       </header>
