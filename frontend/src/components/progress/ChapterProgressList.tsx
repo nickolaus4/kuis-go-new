@@ -46,7 +46,7 @@ export function ChapterProgressList({ chapters }: { chapters: Progress["subchapt
                 className="w-full"
                 max={100}
                 value={c.accuracy_pct}
-                aria-label={`Akurasi ${c.chapter_title} › {c.subchapter_title}`}
+                aria-label={`Akurasi ${c.chapter_title} › ${c.subchapter_title}`}
               />
               <p className="text-sm text-slate-600">
                 Akurasi {c.accuracy_pct.toLocaleString("id-ID")}% · {c.attempts_count} latihan ·{" "}

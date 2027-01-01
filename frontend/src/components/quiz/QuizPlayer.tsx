@@ -34,6 +34,12 @@ export function QuizPlayer({ attempt }: { attempt: Attempt }) {
     () => navigator.onLine,
     () => true,
   );
+  // Sebelum hydration, klik radio mencentang opsi tanpa menyimpan jawaban.
+  const hydrated = useSyncExternalStore(
+    subscribeOnline,
+    () => true,
+    () => false,
+  );
   const sent = useRef(false);
   const expired = useRef(false);
   const question = questions[index]!; // index selalu dijepit ke rentang soal
@@ -130,7 +136,7 @@ export function QuizPlayer({ attempt }: { attempt: Attempt }) {
         image_url={question.image_url}
         options={question.options}
         selectedOptionId={answers[question.id]}
-        onSelect={timeUp || submitting ? undefined : (o) => save(question.id, o)}
+        onSelect={!hydrated || timeUp || submitting ? undefined : (o) => save(question.id, o)}
       />
       <SaveIndicator
         state={saves[question.id]}
