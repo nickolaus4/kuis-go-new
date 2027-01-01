@@ -74,7 +74,7 @@ export function Dashboard() {
                   <Card>
                     <Link
                       href={`/admin/soal/${q.question_id}`}
-                      className="font-semibold break-words text-primary-600 underline underline-offset-4"
+                      className="inline-block py-2.5 font-semibold break-words text-primary-600 underline underline-offset-4"
                     >
                       {q.excerpt}
                     </Link>

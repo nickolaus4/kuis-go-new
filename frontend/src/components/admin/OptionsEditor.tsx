@@ -38,7 +38,7 @@ export function OptionsEditor({
       {options.map((o, i) => {
         const label = optionLabel(i);
         return (
-          <div key={o.key} className="space-y-1 rounded-lg border border-slate-200 p-3">
+          <div key={o.key} className="space-y-1 rounded-btn border border-slate-200 p-3">
             <ContentField
               label={`Opsi ${label}`}
               rows={2}

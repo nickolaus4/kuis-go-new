@@ -28,7 +28,7 @@ export function MathGuideModal({ onClose }: { onClose: () => void }) {
       ref={ref}
       aria-label="Panduan rumus"
       onClose={onClose}
-      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md rounded-xl p-4 backdrop:bg-primary-800/40"
+      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md rounded-card p-4 shadow-card backdrop:bg-brand-navy/50"
     >
       <h2 className="mb-2 text-lg font-bold">Panduan rumus</h2>
       <table className="w-full text-sm">

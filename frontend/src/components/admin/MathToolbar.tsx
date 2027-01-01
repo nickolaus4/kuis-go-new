@@ -27,7 +27,7 @@ export const SNIPPETS: [label: string, snippet: string][] = [
 ];
 
 const button =
-  "min-h-9 min-w-9 rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold hover:bg-primary-50";
+  "min-h-11 min-w-11 rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold hover:bg-primary-50";
 
 export function MathToolbar({
   target,

@@ -55,7 +55,7 @@ export function EditorLayout({ form, preview }: { form: ReactNode; preview: Reac
         <section
           aria-label="Pratinjau"
           className={cn(
-            "min-w-0 self-start rounded-xl border border-slate-200 bg-white p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto",
+            "min-w-0 self-start rounded-card border border-slate-200 bg-card p-4 shadow-card lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto",
             tab !== "preview" && "hidden lg:block",
           )}
         >

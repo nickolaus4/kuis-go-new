@@ -77,12 +77,12 @@ export function StudentList() {
         {data?.data.map((s) => (
           <li
             key={s.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-slate-200 bg-card p-3 shadow-card"
           >
             <div className="min-w-0 break-words">
               <Link
                 href={`/admin/siswa/${s.id}`}
-                className="font-semibold text-primary-600 underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-semibold text-primary-600 underline underline-offset-4"
               >
                 {s.name}
               </Link>

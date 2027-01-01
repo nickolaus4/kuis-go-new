@@ -134,8 +134,8 @@ export function QuestionList() {
       {!data && !error && <Spinner />}
       {data?.data.length === 0 && <EmptyState title="Tidak ada soal" />}
       {data && data.data.length > 0 && (
-        <table className="block w-full text-sm lg:table">
-          <thead className="hidden text-left lg:table-header-group">
+        <table className="block w-full text-sm lg:table lg:border-separate lg:border-spacing-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-slate-200 lg:bg-card lg:shadow-card">
+          <thead className="hidden bg-primary-50 text-left text-primary-800 lg:table-header-group">
             <tr>
               {["Soal", "Bab", "Tingkat", "Gambar", "Status", "Diperbarui", "Aksi"].map((h) => (
                 <th key={h} className="p-2">
@@ -148,7 +148,7 @@ export function QuestionList() {
             {data.data.map((q) => (
               <tr
                 key={q.id}
-                className="block rounded-xl border border-slate-200 bg-white p-3 lg:table-row lg:rounded-none lg:p-0"
+                className="block rounded-card border border-slate-200 bg-card p-3 shadow-card lg:table-row lg:rounded-none lg:p-0 lg:shadow-none lg:hover:bg-primary-50/50"
               >
                 <td className={cn(cell, "font-semibold break-words")}>{q.question_excerpt}</td>
                 <td className={cell}>
