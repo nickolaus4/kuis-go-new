@@ -132,3 +132,39 @@ Format: **Konteks → Keputusan → Konsekuensi**.
 - **Konteks:** `docs/perintah-revamp-ui-nuansa-sbm.md` meminta revamp visual.
 - **Keputusan:** Token baru di `globals.css` (primary biru, `brand-navy`, `gold`, `surface`). Emas hanya dekoratif; cincin fokus memakai `gold-700`. `marker`/`paper` lama: `marker` dipetakan ke emas, `paper` dihapus. Footer tiga kolom memakai teks yang sudah ada.
 - **Konsekuensi:** Tanpa dependency atau aset baru; teks UI, route, dan logika tidak berubah.
+
+## ADR-016 - Bab/Subbab lewat rename tabel
+
+- **Keputusan:** Tabel `chapters` lama menjadi `subchapters`; tabel `chapters` baru menjadi induk (migrasi 000007).
+- **Konsekuensi:** ID konten lama tetap sebagai ID subbab; tautan lama `/belajar/bab/{id}` dialihkan.
+
+## ADR-017 - Kelas subbab diturunkan dari bab
+
+- **Keputusan:** `subchapters.grade_id` dihapus setelah backfill; kelas dibaca lewat JOIN `chapters`.
+- **Konsekuensi:** Tidak ada data kelas ganda.
+
+## ADR-018 - Pengaturan latihan milik subbab
+
+- **Keputusan:** Batas waktu (0-180 menit, 0 = tanpa batas) dan `reveal_answers` disimpan per subbab; mode default Bertahap.
+- **Konsekuensi:** Siswa tidak lagi memilih mode atau timer di UI.
+
+## ADR-019 - Tampilkan kunci berarti sekali kerja
+
+- **Keputusan:** Bila `reveal_answers`, server menolak percobaan ulang. Bila tidak, kunci dan pembahasan tidak dikirim.
+- **Konsekuensi:** Ditegakkan di server, dengan advisory lock per (siswa, subbab).
+
+## ADR-020 - Admin membuat akun siswa
+
+- **Keputusan:** `POST /admin/students`; persetujuan wali wajib; kata sandi sementara ditampilkan sekali, `no-store`.
+- **Konsekuensi:** Tidak ada sesi dibuat untuk siswa.
+
+## ADR-021 - Penyimpangan Fase 8 (UI)
+
+- **Keputusan:** (1) `ChapterRow` dipakai bersama untuk bab dan subbab. (2) Daftar bab dan subbab siswa dirender langsung di halaman, tanpa `catalog/SubchapterList`. (3) E2E dijalankan pada database `mathsmp_e2e_*` baru per run, bukan `e2e-reset` pada DB dev.
+- **Konsekuensi:** Lebih sedikit file; data dev tidak dihapus.
+
+## ADR-022 - Advisory katex GHSA-238p-pmpm-9mq7 ditunda
+
+- **Konteks:** `pnpm audit --prod` melaporkan 1 temuan *low* (CVE-2026-103923). Eksploitasi butuh prototype pollution dari kode lain; KaTeX tidak menyebabkannya. Patch hanya ada di `0.18.2`, di luar rentang `^0.16.47` yang dipakai.
+- **Keputusan:** Tidak menaikkan versi di Fase 8.
+- **Konsekuensi:** `pnpm audit --prod` tetap menampilkan temuan ini. Naikkan `katex` bersama pemeriksaan `rehype-katex` dan tampilan rumus di task terpisah.

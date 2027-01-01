@@ -1,7 +1,7 @@
 # MathSMP — Aplikasi Latihan Matematika SMP
 
 Aplikasi web latihan soal matematika SMP kelas 7–9 (latihan bertahap, pembahasan, video singkat YouTube).
-Fitur: latihan per bab, pembahasan, progres, panel admin, premium. Rencana: [`docs/PLAN.md`](docs/PLAN.md), status: [`docs/PROGRESS.md`](docs/PROGRESS.md).
+Fitur: latihan per subbab, pembahasan, progres, panel admin, premium. Rencana: [`docs/PLAN.md`](docs/PLAN.md), status: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 Panduan: [deploy](docs/DEPLOY.md) · [backup](docs/BACKUP.md) · [guru](docs/ADMIN_GUIDE.md).
 
 ```mermaid
@@ -286,3 +286,5 @@ make e2e           # stack harus sudah berjalan (Opsi A atau B)
 | admin@mathsmp.test | AdminDev123! | Admin |
 | siswa7@mathsmp.test | SiswaDev123 | Siswa kelas 7 |
 | siswa8@mathsmp.test | SiswaDev123 | Siswa kelas 8 |
+
+Konten contoh: 5 bab berisi 7 subbab (kelas 7, 8, 9); satu subbab masih draf.

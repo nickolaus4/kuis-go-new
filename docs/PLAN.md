@@ -471,6 +471,8 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 
 ---
 
+Fase 8 (bab → subbab, aturan latihan baru, tambah siswa): lihat [PLAN-FASE-8.md](PLAN-FASE-8.md). Dokumen itu menggantikan alur belajar, aturan latihan, skema, dan endpoint di dokumen ini bila berbeda.
+
 ## 9. Detail Task
 
 > Format setiap task: **Dependensi**, **Asal** (nomor item diskusi), **Deskripsi**, **Spesifikasi**, **Ekspektasi hasil saat testing** (checklist yang harus dibuktikan), dan **Artefak**.

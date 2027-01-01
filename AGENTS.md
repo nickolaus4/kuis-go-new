@@ -4,8 +4,8 @@ Proyek: **MathSMP** — aplikasi latihan soal matematika SMP (Go + Next.js + Pos
 
 1. **Sumber kebenaran:** `docs/PLAN.md`. Bagian §4 (keputusan teknis) bersifat mengikat; §7 berisi
    aturan kerja dan Definition of Done. Kerjakan task **berurutan** sesuai §8.
-2. **Status saat ini:** Fase 0 dan Fase 1 (T-001–T-106) selesai. Selesaikan butir
-   "Belum diverifikasi" (Docker) di `docs/PROGRESS.md`, lalu lanjut ke **T-201**.
+2. **Status saat ini:** Fase 8 (T-801–T-810, `docs/PLAN-FASE-8.md`) diimplementasikan di branch `feat/fase-8-subbab`;
+   butir yang belum diverifikasi ada di `docs/PROGRESS.md`.
    Setiap migrasi baru: jalankan `make db-export` dan buat file `database/upgrade/` (ADR-007).
 3. **Setiap task:** jalankan semua butir "Ekspektasi hasil saat testing", lalu `make check`;
    catat hasilnya di `docs/PROGRESS.md`; update `docs/api.md` untuk endpoint baru; commit

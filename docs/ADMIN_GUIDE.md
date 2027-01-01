@@ -2,22 +2,22 @@
 
 Masuk di `https://<alamat-sekolah>/admin/masuk`. Menu: **Dasbor, Bab, Soal, Siswa**.
 
-## Menambah bab
+## Menambah bab, subbab, dan soal
 
-1. Menu **Bab** → **Tambah Bab**.
-2. Pilih kelas, isi judul dan ringkasan konsep.
-3. (Opsional) tempel link video dan centang **Bab premium**.
-4. Simpan. Di daftar bab, klik **Terbitkan** agar siswa dapat melihatnya. Urutan bab diatur dari daftar ini.
+Satu **bab** berisi beberapa **subbab**. Ringkasan, video, soal, dan pengaturan latihan ada di subbab.
 
-## Menambah soal
+1. Menu **Bab** → **Tambah Bab**: pilih kelas, isi judul dan deskripsi singkat, simpan.
+2. Di halaman bab, klik **Tambah Subbab**: isi judul, ringkasan konsep, video (opsional), dan **Subbab premium** bila perlu.
+3. Atur **Waktu latihan (menit)**. **0 = tanpa batas waktu**.
+4. **Tampilkan kunci jawaban & pembahasan**: bila dicentang, siswa hanya bisa mengerjakan **sekali**. Bila tidak, siswa hanya melihat jumlah benar dan salah, dan boleh mengulang.
+5. Simpan, lalu di tabel **Soal di subbab ini** klik **Tambah soal**. Pilih tingkat, isi soal, opsi (tandai yang benar), dan pembahasan.
+6. Terbitkan soal, subbab, **dan** bab. Bab tanpa subbab terbit tidak tampil ke siswa.
 
-1. Menu **Soal** → **Tambah Soal**.
-2. Pilih bab dan tingkat (Mudah, Sedang, HOTS).
-3. Isi teks soal, opsi jawaban (tandai yang benar), dan pembahasan. Periksa **Pratinjau**.
-4. Pilih **Simpan draf**, **Simpan & terbitkan**, atau **Simpan & buat soal baru**.
+Urutan subbab diatur dengan tombol ▲/▼ lalu **Simpan urutan**.
 
-Soal hanya muncul bagi siswa jika soal **dan** babnya sudah terbit.
+## Menyusun ulang data lama
 
+Setelah pembaruan, setiap bab lama menjadi satu subbab di dalam bab dengan judul yang sama. Untuk menggabungkan: buat atau pilih satu bab induk, buka tiap subbab, ganti pilihan **Bab**, simpan, atur urutan, lalu arsipkan bab yang sudah kosong.
 ## Menulis rumus
 
 Apit rumus dengan `$...$` (dalam kalimat) atau `$$...$$` (baris sendiri). Tombol **Panduan rumus** ada di formulir.
@@ -41,7 +41,7 @@ Jangan memakai foto yang memuat data pribadi siswa.
 
 1. Di YouTube Studio, unggah video dan atur visibilitas **Tidak publik (Unlisted)**.
 2. Pastikan **Izinkan penyematan** aktif.
-3. Salin link video, tempel di kolom video pada bab atau soal.
+3. Salin link video, tempel di kolom video pada subbab atau soal.
 4. Buka sebagai siswa dan pastikan video dapat diputar.
 
 Unlisted bukan rahasia: siapa pun yang punya link dapat menonton.
@@ -57,6 +57,8 @@ Ada di **Dasbor**: soal yang paling sering dijawab salah. Klik soalnya, periksa 
 atau materinya perlu diulang di kelas.
 
 ## Siswa dan premium
+
+**Menambah siswa:** menu **Siswa** → **Tambah Siswa**. Persetujuan orang tua/wali wajib dicentang. Kata sandi sementara hanya ditampilkan sekali.
 
 1. Menu **Siswa** → cari → buka nama siswa.
 2. Bagian **Premium**: pilih durasi, isi catatan pembayaran, klik **Aktifkan Premium**.
