@@ -72,3 +72,27 @@ test("halaman publik & siswa pas di 360 px dengan target sentuh 44 px", async ({
   await page.waitForURL(/\/hasil$/);
   await check(`${attempt}/hasil`);
 });
+
+test("sidebar siswa di desktop, laci di HP", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await newStudent(page);
+  await page.goto("/belajar");
+  const sidebar = page.getByRole("complementary", { name: "Sidebar siswa" });
+  await expect(sidebar.getByRole("link", { name: "Belajar" })).toHaveAttribute("aria-current", "page");
+  await sidebar.getByRole("link", { name: "Progres" }).click();
+  await expect(page).toHaveURL(/\/progres$/);
+  await page.goto("/belajar/kelas/7");
+  await page.getByRole("link", { name: /Kembali ke daftar kelas/ }).click();
+  await expect(page).toHaveURL(/\/belajar$/);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(sidebar).toBeHidden();
+  const menu = page.getByRole("button", { name: "Menu" });
+  await menu.click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await menu.click();
+  await page.getByRole("link", { name: "Akun" }).click();
+  await expect(page).toHaveURL(/\/akun$/);
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+});

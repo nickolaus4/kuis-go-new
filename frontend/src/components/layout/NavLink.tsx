@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 export function NavLink({
   href,
   exact = false,
+  also = [],
   children,
   className,
   activeClassName,
@@ -17,13 +18,16 @@ export function NavLink({
 }: {
   href: string;
   exact?: boolean;
+  /** Prefix path lain yang juga dianggap aktif. */
+  also?: string[];
   children: ReactNode;
   className?: string;
   activeClassName?: string;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
+  const active = exact ? pathname === href : [href, ...also].some(under);
   return (
     <Link
       href={href}

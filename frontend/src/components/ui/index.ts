@@ -1,3 +1,4 @@
+export { BackLink } from "./BackLink";
 export { Button, buttonClasses, type ButtonProps } from "./Button";
 export { Checkbox, ChoiceGroup, type ChoiceOption } from "./Choice";
 export { ConfirmDialog } from "./ConfirmDialog";

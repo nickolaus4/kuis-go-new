@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { BackLink } from "@/components/ui";
 import { ChapterGrid, type CatalogChapter } from "@/components/catalog/ChapterGrid";
 import type { Progress } from "@/lib/api/practice";
 import { serverFetch } from "@/lib/api/server";
@@ -20,6 +21,7 @@ export default async function GradePage({ params }: PageProps<"/belajar/kelas/[g
 
   return (
     <div className="space-y-6">
+      <BackLink href="/belajar" label="Kembali ke daftar kelas" />
       <h1 className="section-title text-3xl">
         {gradeLabel(Number(grade))}
       </h1>

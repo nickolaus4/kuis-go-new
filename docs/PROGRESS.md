@@ -434,3 +434,9 @@ Host Windows tanpa `make`: perintah setara dijalankan lewat Docker Compose, kont
 **Perubahan** - `POST /admin/students`, `auth.ValidateStudent`/`CreateStudentAccount`, `docs/api.md`.
 
 **Lulus** - gofmt, golangci-lint (0 isu), `go test -p 1 ./...`.
+
+## 2027-01-01 - T-804 - Sidebar siswa + BackLink
+
+**Lulus** - typecheck, lint (1 warning lama), Vitest 67.
+
+**Belum diverifikasi** - Playwright dan axe (menunggu stack dengan skema v7; dijalankan di T-810).
