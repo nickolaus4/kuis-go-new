@@ -73,7 +73,7 @@ export function Badge({
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("rounded-xl border border-slate-200 bg-white p-5", className)} {...rest} />
+    <div className={cn("rounded-card border border-slate-200 bg-card p-5 shadow-card", className)} {...rest} />
   );
 }
 
@@ -100,7 +100,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "rounded-xl border border-dashed border-slate-300 px-6 py-10 text-center",
+        "rounded-card border border-dashed border-slate-300 bg-card px-6 py-10 text-center",
         className,
       )}
     >

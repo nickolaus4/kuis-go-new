@@ -12,14 +12,14 @@ export const Checkbox = forwardRef<
   const errorId = error && id ? `${id}-error` : undefined;
   return (
     <div className={className}>
-      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm text-slate-800">
+      <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-800">
         <input
           ref={ref}
           id={id}
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
-          className="mt-0.5 size-5 shrink-0 accent-primary-600"
+          className="size-5 shrink-0 accent-primary-600"
           {...rest}
         />
         <span>{label}</span>
@@ -71,7 +71,7 @@ export function ChoiceGroup({
             <label
               key={opt.value}
               className={cn(
-                "flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border px-3 text-[0.95rem] font-semibold transition-colors",
+                "flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-btn border px-3 text-[0.95rem] font-semibold transition-colors",
                 "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-marker-strong",
                 checked
                   ? "border-primary-600 bg-primary-600 text-white"

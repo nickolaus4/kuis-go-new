@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/cn";
 
 const control =
-  "block w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 " +
+  "block w-full rounded-btn border border-slate-300 bg-white px-3 text-base text-slate-900 " +
   "placeholder:text-slate-400 focus:border-primary-600 " +
   "aria-invalid:border-danger aria-invalid:bg-danger-50/40 disabled:bg-slate-100 disabled:text-slate-500";
 
@@ -57,7 +57,7 @@ export const PasswordInput = forwardRef<
         onClick={() => setVisible((v) => !v)}
         aria-pressed={visible}
         aria-label={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-        className="absolute inset-y-1 right-1 rounded-md px-3 text-sm font-semibold text-primary-600 hover:bg-primary-50"
+        className="absolute inset-y-0 right-0 rounded-btn px-3 text-sm font-semibold text-primary-600 hover:bg-primary-50"
       >
         {visible ? "Sembunyikan" : "Tampilkan"}
       </button>

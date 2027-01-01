@@ -61,7 +61,7 @@ export function ConfirmDialog({
           onCancel();
         }
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-200 bg-white p-0 text-slate-900 backdrop:bg-primary-800/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-slate-200 bg-card p-0 text-slate-900 shadow-card backdrop:bg-brand-navy/50"
     >
       <div className="p-5">
         <h2 id={titleId} className="text-lg font-bold">
