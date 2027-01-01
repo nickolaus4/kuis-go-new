@@ -110,6 +110,7 @@ test("hasil, pembahasan, ulangi, dan progres", async ({ page }) => {
   await expect(page.getByRole("main").locator("details")).toHaveCount(0);
   await expect(page.getByText("Jawabanmu")).toHaveCount(0);
 
+  await page.waitForLoadState("networkidle");
   const retry = page.waitForRequest(
     (r) => r.method() === "POST" && r.url().endsWith("/api/v1/attempts"),
   );

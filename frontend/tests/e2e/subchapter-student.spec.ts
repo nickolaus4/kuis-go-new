@@ -75,6 +75,8 @@ test("tanpa pilihan mode, ulang dua kali, progres sesuai mode", async ({ page })
   await submit(page);
   await expect(page.getByText("Benar 2 · Salah 3")).toBeVisible();
   for (let i = 0; i < 2; i++) {
+    // Klik sebelum hydration diabaikan.
+    await page.waitForLoadState("networkidle");
     await button(page, "Ulangi latihan").click();
     await expect(page.getByText("Soal 1 dari 5")).toBeVisible();
     await submit(page);

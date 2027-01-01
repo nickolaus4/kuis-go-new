@@ -98,6 +98,7 @@ export async function answer(page: Page, n: number, text = "benar") {
 }
 
 export async function submit(page: Page) {
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Kumpulkan", exact: true }).click();
   await page.getByRole("button", { name: "Ya, kumpulkan" }).click();
   await expect(page).toHaveURL(/\/hasil$/);
