@@ -30,7 +30,7 @@
 | Tujuan | Aplikasi web responsif (*mobile-first*) untuk **latihan soal matematika SMP kelas 7, 8, 9**. Fokus utama latihan soal dan pembahasan, didukung ringkasan konsep dan video singkat dari YouTube. |
 | Model bisnis | B2C akademik, **freemium**. Pengguna: siswa SMP. Pembayar: orang tua. Di MVP, akses premium diaktifkan **manual oleh admin**. Payment gateway masuk backlog. |
 | Peran | `STUDENT` (siswa) dan `ADMIN` (2 orang: admin sistem/operasional dan admin konten/guru). Kedua admin punya hak akses yang sama. |
-| Alur belajar | Pilih kelas → pilih bab → **Ringkasan kilat + video singkat** → **Latihan bertahap** (Mudah → Sedang → HOTS) → **Pembahasan instan + video pembahasan** → **Rekap progres per bab** |
+| Alur belajar | Pilih kelas → pilih bab → pilih **subbab** → **Ringkasan kilat + video singkat** → **Latihan bertahap** (Mudah → Sedang → HOTS) → **Pembahasan instan + video pembahasan**, atau hanya jumlah benar/salah bila kunci disembunyikan → **Rekap progres per subbab** |
 | Konten | Ditulis admin/guru dalam Markdown + LaTeX (dirender KaTeX). Gambar soal disimpan di SeaweedFS. Video di-*host* di YouTube (Unlisted) dan ditampilkan lewat *embed*. |
 | Bahasa | Seluruh teks UI **Bahasa Indonesia**. Kode, identifier, nama tabel dan kolom dalam **bahasa Inggris**. |
 | Zona waktu | Disimpan sebagai UTC (`TIMESTAMPTZ`), ditampilkan dalam **WIB (Asia/Jakarta)**. |
@@ -205,19 +205,20 @@ Development: browser → Next.js :3000 → (rewrites /api/v1/*) → Go :8080
 |---|---|
 | Tingkat kesulitan | `EASY` = "Mudah", `MEDIUM` = "Sedang", `HOTS` = "HOTS" |
 | Tipe soal (MVP) | Pilihan ganda **satu jawaban benar**, 2–5 opsi, label A–E sesuai urutan |
-| Syarat terbit **bab** | Judul 3–150 karakter, ringkasan ≥ 20 karakter |
-| Syarat terbit **soal** | Bab tidak diarsipkan, tepat 1 kunci, 2–5 opsi, **pembahasan wajib diisi** |
-| Visibilitas siswa | Hanya bab/soal `is_published = true` dan `archived_at IS NULL` |
+| Syarat terbit **subbab** | Judul 3–150 karakter, ringkasan ≥ 20 karakter. Bab tanpa subbab terbit tidak tampil ke siswa |
+| Syarat terbit **soal** | Subbab tidak diarsipkan, tepat 1 kunci, 2–5 opsi, **pembahasan wajib diisi** |
+| Visibilitas siswa | Hanya bab/subbab/soal `is_published = true` dan `archived_at IS NULL` |
 | Hapus konten | Selalu **arsip** (*soft delete*), bisa dipulihkan sebagai draf |
 | Sesi latihan | 5–20 soal (default 10). Mode `EASY`/`MEDIUM`/`HOTS`/`MIXED`. Mode `MIXED` ("Bertahap") mengurutkan soal Mudah → Sedang → HOTS, acak di dalam tiap tingkat. Jika soal tersedia lebih sedikit dari yang diminta, pakai semua yang ada. |
 | Timer | Total waktu per subbab (`practice_time_limit_minutes`, 0 = tanpa waktu; ADR-018), toleransi simpan 10 detik setelah `expires_at`. Saat waktu habis, klien mengumpulkan otomatis. |
 | Jawaban | Disimpan otomatis per soal (autosave). Kunci jawaban **hanya** dievaluasi di server dan tidak pernah dikirim sebelum latihan dikumpulkan. |
 | Skor | `score = round(benar × 100 / total)` (pembulatan setengah ke atas). Soal tak dijawab dihitung salah. Contoh: 7/10 → 70, 2/3 → 67, 1/3 → 33. |
 | Submit | Idempoten: submit kedua mengembalikan hasil yang sama, progres tidak dihitung ganda. |
-| Progres per bab | `best_score` = maks, `last_score` = terakhir, `accuracy_pct` = Σbenar / Σsoal × 100 (2 desimal, kumulatif) |
+| Kunci & pengulangan | `reveal_answers = true`: kunci dan pembahasan tampil setelah dikumpulkan, latihan hanya **sekali**. `false`: hanya jumlah benar/salah, **boleh mengulang** (ADR-019) |
+| Progres per subbab | `best_score` = maks, `last_score` = terakhir, `accuracy_pct` = Σbenar / Σsoal × 100 (2 desimal, kumulatif) |
 | Perlu diulang | `last_score < 70` (konstanta `MASTERY_THRESHOLD = 70`) |
 | Edit soal setelah dipakai | Teks dan kunci boleh diubah. Skor historis **tidak** dihitung ulang (ditandai `key_changed` di pembahasan). Opsi yang pernah dipilih siswa tidak boleh dihapus (`OPTION_IN_USE`). |
-| Premium (Fase 6) | Bab bertanda `is_premium` hanya bisa dipakai latihan oleh siswa dengan *grant* premium aktif. Admin selalu punya akses. |
+| Premium (Fase 6) | Subbab bertanda `is_premium` hanya bisa dipakai latihan oleh siswa dengan *grant* premium aktif. Admin selalu punya akses. |
 
 ### 4.7 Konvensi Kode
 
@@ -1931,14 +1932,15 @@ CREATE INDEX premium_grants_user_idx ON premium_grants(user_id, ends_at) WHERE r
 ### A. Ringkasan Skema Database (ERD teks)
 
 ```
-grades (7,8,9) 1──* chapters 1──* questions 1──* question_options
+grades (7,8,9) 1──* chapters (bab) 1──* subchapters     (relasi bab → subbab, Fase 8)
+     │             subchapters 1──* questions 1──* question_options
      │                 │              │  └── *──1 media_assets (image_asset_id, nullable)
      │ (FK grade)      │              │
 users 1──* sessions    │              │
   │                    │              │
   ├──* quiz_attempts *─┘              │
   │       1──* attempt_answers *──────┘ (question_id); selected_option_id → question_options
-  ├──* user_chapter_progress (PK user_id+chapter_id) *──1 chapters
+  ├──* user_subchapter_progress (PK user_id+subchapter_id) *──1 subchapters
   └──* premium_grants (Fase 6)
 ```
 
@@ -1950,6 +1952,7 @@ users 1──* sessions    │              │
 | 000004_media_questions | `media_assets`, `questions`, `question_options` | T-202 |
 | 000005_practice | `quiz_attempts`, `attempt_answers`, `user_chapter_progress` | T-501 |
 | 000006_premium | `chapters.is_premium`, `premium_grants` | T-603 |
+| 000007_chapters_subchapters | `chapters` lama → `subchapters`, `chapters` baru (bab), `practice_time_limit_minutes`, `reveal_answers` | T-801 |
 
 ### B. Daftar Endpoint API
 
@@ -1991,6 +1994,13 @@ users 1──* sessions    │              │
 | PUT | `/api/v1/me/password` | login | T-601 |
 | POST | `/api/v1/admin/students/{id}/premium` | admin | T-603 |
 | DELETE | `/api/v1/admin/students/{id}/premium/{grantId}` | admin | T-603 |
+| GET/POST | `/api/v1/admin/subchapters` | admin | T-801 |
+| GET/PUT/DELETE | `/api/v1/admin/subchapters/{id}` | admin | T-801 |
+| PATCH | `/api/v1/admin/subchapters/{id}/publish` | admin | T-801 |
+| POST | `/api/v1/admin/subchapters/{id}/restore` | admin | T-801 |
+| PUT | `/api/v1/admin/subchapters/reorder` | admin | T-801 |
+| GET | `/api/v1/subchapters/{id}` | login | T-801 |
+| POST | `/api/v1/admin/students` | admin | T-803 |
 
 ### C. Backlog Pasca-MVP
 
