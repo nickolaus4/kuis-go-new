@@ -137,6 +137,7 @@ Semua butuh login (STUDENT atau ADMIN). Attempt milik orang lain dijawab `404`.
 |---|---|---|---|
 | GET | `/api/v1/admin/stats` | admin | `{students_total,students_active_7d,attempts_7d,chapters:{published,draft},subchapters:{published,draft},questions:{published,draft,by_grade},hardest_questions}`. Aktif 7 hari = login, daftar, atau mulai latihan. `by_grade` termasuk draf. `hardest_questions[]` memuat `subchapter_title` dan `chapter_title` |
 | GET | `/api/v1/admin/students` | admin | Query `q`, `grade=7..9`, `status=active\|inactive`, `page`, `page_size` (maks 100); `422` |
+| POST | `/api/v1/admin/students` | admin | `{name,email,grade_level,password?,guardian_consent}` → `201 {student,temporary_password|null}`, `Cache-Control: no-store`, tanpa sesi; `409 EMAIL_TAKEN`, `422` |
 | GET | `/api/v1/admin/students/{id}` | admin | `{student,progress,attempts}` (20 terakhir), item memuat `subchapter_title`, `chapter_title`; bukan siswa `404` |
 | PATCH | `/api/v1/admin/students/{id}` | admin | `{is_active?,grade_level?}`; nonaktif menghapus semua sesi; `404`, `422` |
 | POST | `/api/v1/admin/students/{id}/reset-password` | admin | `{temporary_password}` sekali; semua sesi dihapus; `404` |

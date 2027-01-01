@@ -234,9 +234,9 @@ Semua ─► T-810 (regresi E2E & dokumentasi)
 
 | ID | Tipe | Task | Kebutuhan | Dependensi |
 |---|---|---|---|---|
-| [ ] T-801 | DB+Backend | Restrukturisasi Bab → Subbab: migrasi 000007, query, API admin bab/subbab/soal, API katalog, rename kontrak latihan/progres/statistik, seed | #1 #8 (+kolom #2 #7) | — |
-| [ ] T-802 | Backend | Aturan latihan per subbab: waktu dari guru, default Bertahap, tampil/sembunyi kunci, larangan mengulang | #2 #3 #7 | T-801 |
-| [ ] T-803 | Backend | Admin menambah siswa (`POST /admin/students`) | #9 | — |
+| [x] T-801 | DB+Backend | Restrukturisasi Bab → Subbab: migrasi 000007, query, API admin bab/subbab/soal, API katalog, rename kontrak latihan/progres/statistik, seed | #1 #8 (+kolom #2 #7) | — |
+| [x] T-802 | Backend | Aturan latihan per subbab: waktu dari guru, default Bertahap, tampil/sembunyi kunci, larangan mengulang | #2 #3 #7 | T-801 |
+| [x] T-803 | Backend | Admin menambah siswa (`POST /admin/students`) | #9 | — |
 | [ ] T-804 | UI | Sidebar siswa + komponen `BackLink` + tombol kembali di halaman pilih bab | #4 #5 | — |
 | [ ] T-805 | UI | Admin: daftar & form bab, daftar subbab berurut di dalam bab | #1 #8 | T-801 |
 | [ ] T-806 | UI | Admin: form subbab + pengaturan latihan + tabel soal terhubung + alur tambah soal | #1 #2 #7 | T-805 |
@@ -508,7 +508,7 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 
 ---
 
-### [ ] T-803 · Backend · Admin menambah siswa
+### [x] T-803 · Backend · Admin menambah siswa
 
 **Dependensi:** —  ·  **Kebutuhan:** #9
 
@@ -533,17 +533,17 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 - `docs/api.md`.
 
 **Ekspektasi hasil saat testing:**
-- [ ] Tanpa `password` → `201`, `temporary_password` 12 karakter dari alfabet tanpa karakter ambigu, dan header
+- [x] Tanpa `password` → `201`, `temporary_password` 12 karakter dari alfabet tanpa karakter ambigu, dan header
       `Cache-Control: no-store`. Login siswa dengan kata sandi itu → `200`. Di DB: `role = STUDENT`,
       `guardian_consent_at` tidak null, `grade_level` sesuai.
-- [ ] Dengan `password: "RahasiaKuat1"` → `201`, `temporary_password: null`, dan login dengan kata sandi itu → `200`.
-- [ ] `guardian_consent: false` → `422` field `guardian_consent`.
-- [ ] Email `Budi@Mail.com` saat `budi@mail.com` sudah ada → `409 EMAIL_TAKEN`.
-- [ ] `grade_level: 10` → `422`. Kata sandi 7 karakter → `422`. Nama 1 karakter → `422`.
-- [ ] Siswa → `403`. Anonim → `401`. `Origin: https://evil.example` → `403 FORBIDDEN_ORIGIN`.
-- [ ] Siswa baru muncul di `GET /admin/students?q=<email>`.
-- [ ] Output log test tidak memuat kata sandi sementara (cek dengan `strings.Contains`).
-- [ ] `make check` hijau.
+- [x] Dengan `password: "RahasiaKuat1"` → `201`, `temporary_password: null`, dan login dengan kata sandi itu → `200`.
+- [x] `guardian_consent: false` → `422` field `guardian_consent`.
+- [x] Email `Budi@Mail.com` saat `budi@mail.com` sudah ada → `409 EMAIL_TAKEN`.
+- [x] `grade_level: 10` → `422`. Kata sandi 7 karakter → `422`. Nama 1 karakter → `422`.
+- [x] Siswa → `403`. Anonim → `401`. `Origin: https://evil.example` → `403 FORBIDDEN_ORIGIN`.
+- [x] Siswa baru muncul di `GET /admin/students?q=<email>`.
+- [x] Output log test tidak memuat kata sandi sementara (cek dengan `strings.Contains`).
+- [x] `make check` hijau.
 
 **Artefak:** `backend/internal/admin/create_student.go` (+ test), `backend/internal/auth/*` (ekspor helper),
 `docs/api.md`

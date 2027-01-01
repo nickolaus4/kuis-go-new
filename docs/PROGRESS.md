@@ -428,3 +428,9 @@ Host Windows tanpa `make`: perintah setara dijalankan lewat Docker Compose, kont
 **Lulus** - gofmt, go vet, golangci-lint (0 isu), `go test -p 1 ./...` termasuk `practice_rules_test.go`.
 
 **Catatan** - `PracticeState` dipecah (plus `ListInProgressAttempts`) sesuai catatan Lampiran B. `-race` belum diulang. Frontend belum mengikuti kontrak baru (T-804..T-809).
+
+## 2027-01-01 - T-803 - Admin menambah siswa (backend)
+
+**Perubahan** - `POST /admin/students`, `auth.ValidateStudent`/`CreateStudentAccount`, `docs/api.md`.
+
+**Lulus** - gofmt, golangci-lint (0 isu), `go test -p 1 ./...`.

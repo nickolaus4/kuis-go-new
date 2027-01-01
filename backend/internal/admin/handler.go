@@ -27,6 +27,7 @@ func NewHandler(pool *pgxpool.Pool) *Handler { return &Handler{pool} }
 func (h *Handler) Register(g *gin.RouterGroup) {
 	g.GET("/stats", httpx.H(h.stats))
 	g.GET("/students", httpx.H(h.list))
+	g.POST("/students", httpx.H(h.create))
 	g.GET("/students/:id", httpx.H(h.detail))
 	g.PATCH("/students/:id", httpx.H(h.update))
 	g.POST("/students/:id/reset-password", httpx.H(h.resetPassword))
