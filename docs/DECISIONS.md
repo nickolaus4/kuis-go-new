@@ -7,7 +7,7 @@ Format: **Konteks → Keputusan → Konsekuensi**.
 
 | Komponen | Versi | Sumber |
 |---|---|---|
-| Go (target) | 1.27 (`go 1.27.0` di go.mod) | `backend/go.mod` |
+| Go (target) | 1.27.5 (`go 1.27.5` di go.mod) | `backend/go.mod` |
 | gin | v1.12.0 | `backend/go.mod` |
 | pgx | v5.13.0 | `backend/go.mod` |
 | minio-go | v7.4.1 | `backend/go.mod` |
@@ -118,3 +118,8 @@ Format: **Konteks → Keputusan → Konsekuensi**.
 - **Konteks:** T-701 melarang Seq Scan di tabel besar untuk query yang sering dipakai.
 - **Keputusan:** Tidak menambah index. Kedua query membaca sebagian besar `questions` (satu kelas, atau semua soal untuk total halaman), sehingga planner memilih Seq Scan.
 - **Konsekuensi:** 1-10 ms pada 5.000 soal. Tinjau ulang bila soal mencapai ratusan ribu.
+## ADR-013 - IP klien lewat proxy Next.js bisa dipalsukan
+
+- **Konteks:** Proxy `/api/v1` Next.js meneruskan `X-Forwarded-For` dari klien. Backend memercayai proxy ini, sehingga rate limit per IP bisa dilewati jika port frontend diakses langsung (diuji lewat IP LAN).
+- **Keputusan:** Produksi wajib merutekan `/api/*` dari Caddy langsung ke backend (PLAN T-703) dan tidak membuka port frontend/backend ke publik.
+- **Konsekuensi:** Uji pemalsuan header ini lagi di T-703. Batas login gagal per email tetap berlaku.

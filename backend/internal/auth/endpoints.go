@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"hash/crc32"
 	"net/http"
 	"strings"
 	"time"
@@ -94,6 +95,9 @@ func (h *Handler) login(c *gin.Context) error {
 		return err
 	}
 	email := normalizeEmail(req.Email)
+	lock := &h.loginLocks[crc32.ChecksumIEEE([]byte(email))%uint32(len(h.loginLocks))]
+	lock.Lock()
+	defer lock.Unlock()
 	if wait := h.failures.peek(email); wait > 0 {
 		return rateLimited(c, wait)
 	}

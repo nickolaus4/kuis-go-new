@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- build ----
-FROM golang:1.27-alpine AS build
+FROM golang:1.27.5-alpine AS build
 WORKDIR /src
 
 # Unduh dependensi dulu agar layer ini ter-cache selama go.mod/go.sum tidak berubah.

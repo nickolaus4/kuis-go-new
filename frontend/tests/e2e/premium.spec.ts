@@ -30,6 +30,8 @@ test("bab premium terkunci, dibuka admin, lalu dicabut", async ({ page, browser 
   const status = await staff.getByText(/Premium aktif s\.d\./).innerText();
 
   await page.goto("/premium");
+  // Saat streaming, salinan di <div hidden> sempat ada; tunggu sampai tinggal satu.
+  await expect(page.getByTestId("premium-status")).toHaveCount(1);
   await expect(page.getByTestId("premium-status")).toHaveText(status);
   await start(page, chapterId, 5);
 

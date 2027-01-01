@@ -307,3 +307,21 @@ Pemutaran video diuji manual oleh pemilik: lulus. T-302 dicentang (menutup ADR-0
 - `go vet`, `golangci-lint` 0 isu, `go test -p 1 -race ./...` lulus. `tsc` lulus.
 - Dijalankan tanpa `make` (perintah setara) pada DB terpisah `mathsmp_e2e`; DB development tidak disentuh.
 - Run Go sebelumnya sempat gagal di paket `auth` (diduga dua proses test berbagi `mathsmp_test`); run ulang lulus.
+## 2027-01-01 - T-701 & T-702 - Verifikasi ulang
+
+**Perubahan**
+- Race rate limiter per IP diperbaiki (`ratelimit.go`).
+- Batas 5 login gagal per email tidak bisa lagi dilewati request paralel (lock per email).
+- Go 1.27.5 (go.mod, Dockerfile) untuk menutup kerentanan stdlib.
+- `premium.spec.ts` menunggu salinan streaming hilang sebelum memeriksa status.
+
+**Hasil**
+- `go vet`, `go test -p 1 ./...`, `go test -race -p 1 ./...` (container Linux), `golangci-lint` (0 isu) lulus. Docker build backend lulus.
+- `govulncheck`: 0 kerentanan terpanggil. `pnpm audit --prod`: 1 low (katex < 0.18.2), belum diperbarui.
+- Frontend: typecheck, vitest 65/65, lint 0 error (1 warning), build lulus.
+- E2E: 3 run berturut-turut 54 lulus, 2 skip (`/dev/math`), 4,7-5,2 menit. Diulang 3 run dengan `seed reset` sebelum tiap run (DB `mathsmp_e2e`): 54 lulus, 2 skip, 4,4-4,8 menit.
+- Satu run sebelumnya gagal di `questions.spec.ts` (preview gambar) saat race test dan docker build berjalan bersamaan; tidak terulang pada 3 run berikutnya.
+- k6 (50 VU, 2 menit): p95 81 ms, max 3,99 s, error 0%, 14.018 request.
+- Header keamanan produksi lengkap (`curl -I`).
+
+**Belum diverifikasi** - pemutaran video YouTube asli di bawah CSP; EXPLAIN tidak diulang (lihat ADR-012); `database/upgrade/000005_ke_000006.sql` belum pernah dijalankan. T-701 belum dicentang.

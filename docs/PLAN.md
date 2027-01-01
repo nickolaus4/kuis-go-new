@@ -462,7 +462,7 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 | [x] T-604 | UI | Tampilan terkunci, halaman premium, kelola premium | T-507, T-602, T-603 |
 | **Fase 7: Hardening & Rilis** | | | |
 | [ ] T-701 | Backend+UI | Hardening keamanan, aksesibilitas & kinerja | T-604 |
-| [ ] T-702 | Test | Suite E2E alur lengkap (regresi) | T-701 |
+| [x] T-702 | Test | Suite E2E alur lengkap (regresi) | T-701 |
 | [ ] T-703 | Ops | Docker produksi, Caddy (HTTPS) & compose produksi | T-702 |
 | [ ] T-704 | Ops | Backup & restore (PostgreSQL + SeaweedFS) | T-703 |
 | [ ] T-705 | Ops | CI pipeline & dokumentasi akhir | T-704 |

@@ -14,6 +14,35 @@ import (
 	"mathsmp/backend/internal/testutil"
 )
 
+// Request paralel tidak boleh melewati batas 5 login gagal per email.
+func TestParallelLoginFailuresLimited(t *testing.T) {
+	pool := testutil.NewTestDB(t)
+	testutil.TruncateAll(t, pool)
+	app, err := server.New(server.Deps{
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Auth:   auth.NewHandler(auth.NewService(pool, time.Hour), false, 100),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	codes := make(chan int, 20)
+	for range 20 {
+		go func() {
+			w := httptest.NewRecorder()
+			app.ServeHTTP(w, httptest.NewRequest("POST", "/api/v1/auth/login",
+				strings.NewReader(`{"email":"x@mail.com","password":"salah1234"}`)))
+			codes <- w.Code
+		}()
+	}
+	got := map[int]int{}
+	for range 20 {
+		got[<-codes]++
+	}
+	if got[401] != 5 || got[429] != 15 {
+		t.Fatalf("status: %v", got)
+	}
+}
+
 // Butir T-102: cost bcrypt, NOT_ADMIN tanpa sesi, dan batas 10 request/menit per IP.
 func TestAuthCostSessionAndIPLimit(t *testing.T) {
 	pool := testutil.NewTestDB(t)

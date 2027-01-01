@@ -59,9 +59,9 @@ func (l *limiter) peek(key string) time.Duration {
 
 // take memakai satu jatah; mengembalikan lama tunggu jika habis.
 func (l *limiter) take(key string) time.Duration {
-	if wait := l.peek(key); wait > 0 {
-		return wait
+	// Allow memeriksa dan memakai jatah secara atomik; cek terpisah bisa ditembus request paralel.
+	if l.get(key).Allow() {
+		return 0
 	}
-	l.get(key).Allow()
-	return 0
+	return max(l.peek(key), time.Millisecond)
 }

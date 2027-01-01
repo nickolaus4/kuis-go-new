@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -27,6 +28,9 @@ type Handler struct {
 	secure   bool
 	byIP     *limiter // request login+register per IP
 	failures *limiter // login gagal per email
+	// Serialkan login per email agar cek dan catat kegagalan tidak bisa ditembus request paralel.
+	// ponytail: 64 lock bersama, cukup untuk 1 instance; pindah ke store bersama jika API diskalakan.
+	loginLocks [64]sync.Mutex
 }
 
 // NewHandler membuat Handler. perMinute adalah batas login+register per IP.
