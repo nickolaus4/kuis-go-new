@@ -34,7 +34,7 @@ export default async function LearnPage() {
         {grades.map((g) => (
           <li key={g.id}>
             <Link href={`/belajar/kelas/${g.id}`} className="block h-full">
-              <Card className="h-full transition hover:-translate-y-0.5 hover:border-gold-500 space-y-2 border-t-4">
+              <Card className="h-full transition hover:-translate-y-0.5 hover:border-gold-500 space-y-2 border-t-4 border-t-gold-500">
                 <h2 className="flex items-center justify-between gap-2 text-xl font-bold text-slate-900">
                   {gradeLabel(g.id)}
                   {mine(g) && <Badge tone="marker">Kelasmu</Badge>}

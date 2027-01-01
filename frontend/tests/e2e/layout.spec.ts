@@ -1,5 +1,6 @@
 // Butuh stack berjalan + data `manage seed dev`.
 import { expect, test } from "./fixtures";
+import { newStudent } from "./practice.helpers";
 
 test("panel admin pas di 360 px & 1280 px tanpa error konsol", async ({ page }) => {
   const errors: string[] = [];
@@ -31,4 +32,43 @@ test("panel admin pas di 360 px & 1280 px tanpa error konsol", async ({ page }) 
     }
   }
   expect(errors).toEqual([]);
+});
+test("halaman publik & siswa pas di 360 px dengan target sentuh 44 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const check = async (path: string) => {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const result = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      small: [...document.querySelectorAll<HTMLElement>("a[href], button, select, summary")]
+        .filter((el) => !el.closest("p, .markdown, nextjs-portal"))
+        .map((el) => ({ el, box: el.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 1 && (box.height < 43.5 || box.width < 43.5))
+        .map(({ el, box }) => `${el.textContent?.trim()} ${box.width}x${box.height}`),
+    }));
+    expect.soft(result, path).toEqual({ overflow: expect.any(Number), small: [] });
+    expect.soft(result.overflow, path).toBeLessThanOrEqual(0);
+  };
+  for (const path of ["/", "/masuk", "/daftar", "/premium", "/privasi", "/admin/masuk"]) {
+    await check(path);
+  }
+  await newStudent(page);
+  const attemptless = ["/belajar", "/belajar/kelas/7", "/progres", "/akun"];
+  for (const path of attemptless) await check(path);
+  await page.goto("/belajar/kelas/7");
+  const chapter = await page
+    .getByRole("main")
+    .getByRole("listitem")
+    .getByRole("link")
+    .first()
+    .getAttribute("href");
+  await check(chapter!);
+  await page.getByRole("button", { name: "Mulai Latihan" }).click();
+  await page.waitForURL(/\/latihan\//);
+  const attempt = new URL(page.url()).pathname;
+  await check(attempt);
+  await page.getByRole("button", { name: "Kumpulkan", exact: true }).click();
+  await page.getByRole("button", { name: "Ya, kumpulkan" }).click();
+  await page.waitForURL(/\/hasil$/);
+  await check(`${attempt}/hasil`);
 });

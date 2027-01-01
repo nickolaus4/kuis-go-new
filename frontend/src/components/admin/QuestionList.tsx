@@ -169,7 +169,7 @@ export function QuestionList() {
                 </td>
                 <td className={cell}>{formatDateTime(q.updated_at)}</td>
                 <td className={cell}>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 xl:flex-nowrap xl:whitespace-nowrap">
                     {q.archived_at ? (
                       <Button onClick={() => act(`/admin/questions/${q.id}/restore`, "POST")}>
                         Pulihkan

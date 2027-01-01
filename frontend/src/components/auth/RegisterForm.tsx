@@ -95,7 +95,7 @@ export function RegisterForm() {
             Sudah punya akun?{" "}
             <Link
               href="/masuk"
-              className="font-semibold text-primary-600 underline underline-offset-4"
+              className="py-3 font-semibold text-primary-600 underline underline-offset-4"
             >
               Masuk di sini
             </Link>
@@ -139,7 +139,7 @@ export function RegisterForm() {
             <Link
               href="/privasi"
               target="_blank"
-              className="font-semibold text-primary-600 underline underline-offset-4"
+              className="py-3 font-semibold text-primary-600 underline underline-offset-4"
             >
               kebijakan privasi
             </Link>
@@ -155,7 +155,7 @@ export function RegisterForm() {
 
       <p className="text-center text-sm text-slate-700">
         Sudah punya akun?{" "}
-        <Link href="/masuk" className="font-semibold text-primary-600 underline underline-offset-4">
+        <Link href="/masuk" className="py-3 font-semibold text-primary-600 underline underline-offset-4">
           Masuk
         </Link>
       </p>

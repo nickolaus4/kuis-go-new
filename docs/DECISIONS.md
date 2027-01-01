@@ -126,3 +126,9 @@ Format: **Konteks → Keputusan → Konsekuensi**.
 
 ## ADR-014 - Penyimpangan Fase 7 (ops)
 - **Keputusan:** (1) Tidak ada `infra/seaweedfs/s3.json.tmpl`; `render-s3-config.sh` memakai heredoc. (2) Image backend 56,8 MB (panduan < 40 MB) karena memuat dua binary, `api` dan `manage` (migrasi, admin, healthcheck). Diterima.
+
+## ADR-015 - Palet biru-emas bernuansa SBM
+
+- **Konteks:** `docs/perintah-revamp-ui-nuansa-sbm.md` meminta revamp visual.
+- **Keputusan:** Token baru di `globals.css` (primary biru, `brand-navy`, `gold`, `surface`). Emas hanya dekoratif; cincin fokus memakai `gold-700`. `marker`/`paper` lama: `marker` dipetakan ke emas, `paper` dihapus. Footer tiga kolom memakai teks yang sudah ada.
+- **Konsekuensi:** Tanpa dependency atau aset baru; teks UI, route, dan logika tidak berubah.

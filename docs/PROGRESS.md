@@ -362,3 +362,54 @@ Host Windows tanpa `make`: perintah setara dijalankan lewat Docker Compose, kont
 - T-001: `git status` belum bersih; commit oleh pemilik repo.
 - T-701: pemutaran video YouTube asli di bawah CSP harus dicek manual oleh pemilik. Sudah lulus: 0 pelanggaran CSP di halaman utama; `000005_ke_000006.sql` berhasil di DB sementara. T-702 sudah dicentang walau bergantung pada T-701.
 - T-705: CI belum pernah berjalan di GitHub. Sudah lulus: test route gagal saat dokumentasi dihapus; stack dari salinan bersih naik (112 detik); label `ADMIN_GUIDE.md` ada di UI.
+
+## 2027-01-01 - T-UI-01..04 - Revamp visual biru-emas
+
+**Perubahan** - token `globals.css`, `components/ui`, header/footer/shell navy, landing, halaman siswa, panel admin, target sentuh 44 px, test 360 px di `layout.spec.ts`. ADR-015.
+
+**Lulus** - lint (1 warning lama), typecheck, Vitest 65, `go vet`, `go test -p 1`, E2E 60 lulus + 2 skip (`/dev/math`) di stack Docker terpisah dengan data baru.
+
+**Catatan** - Run E2E tanpa reset data sempat gagal tidak konsisten (auth logout/login admin, simpan jawaban, jumlah bab di katalog). `auth.spec.ts` mengunci `localhost:3000`; diganti sementara ke port 3100 saat uji, lalu dikembalikan. Cek visual manual hanya landing, `/belajar`, `/admin/soal`.
+
+```text
+ docs/DECISIONS.md                                             |  6 +++
+ frontend/src/app/(public)/layout.tsx                          | 10 ++--
+ frontend/src/app/(public)/page.tsx                            | 65 ++++++++++++++++----------
+ frontend/src/app/(public)/premium/page.tsx                    |  4 +-
+ frontend/src/app/(student)/belajar/bab/[chapterId]/page.tsx   | 10 ++--
+ frontend/src/app/(student)/belajar/kelas/[grade]/page.tsx     |  2 +-
+ frontend/src/app/(student)/belajar/page.tsx                   | 10 ++--
+ frontend/src/app/(student)/latihan/[attemptId]/hasil/page.tsx |  2 +-
+ frontend/src/app/(student)/progres/page.tsx                   | 12 ++---
+ frontend/src/app/admin/masuk/page.tsx                         |  4 +-
+ frontend/src/app/globals.css                                  | 78 ++++++++++++++++++++++++-------
+ frontend/src/app/layout.tsx                                   |  2 +-
+ frontend/src/components/admin/Dashboard.tsx                   |  2 +-
+ frontend/src/components/admin/LivePreview.tsx                 |  2 +-
+ frontend/src/components/admin/MathGuideModal.tsx              |  2 +-
+ frontend/src/components/admin/MathToolbar.tsx                 |  2 +-
+ frontend/src/components/admin/OptionsEditor.tsx               |  2 +-
+ frontend/src/components/admin/QuestionList.tsx                |  8 ++--
+ frontend/src/components/admin/StudentList.tsx                 |  4 +-
+ frontend/src/components/auth/AuthCard.tsx                     |  2 +-
+ frontend/src/components/auth/RegisterForm.tsx                 |  6 +--
+ frontend/src/components/catalog/ChapterGrid.tsx               |  2 +-
+ frontend/src/components/content/QuestionView.tsx              |  6 +--
+ frontend/src/components/landing/SampleQuestion.tsx            |  4 +-
+ frontend/src/components/layout/AdminShell.tsx                 | 18 +++----
+ frontend/src/components/layout/Logo.tsx                       |  4 +-
+ frontend/src/components/layout/PublicHeader.tsx               |  6 +--
+ frontend/src/components/layout/StudentShell.tsx               | 18 +++----
+ frontend/src/components/progress/ChapterProgressList.tsx      |  4 +-
+ frontend/src/components/quiz/QuestionNav.tsx                  |  4 +-
+ frontend/src/components/quiz/ResultSummary.tsx                |  2 +-
+ frontend/src/components/quiz/ReviewList.tsx                   |  4 +-
+ frontend/src/components/quiz/StartPracticeForm.tsx            |  2 +-
+ frontend/src/components/ui/Button.tsx                         |  4 +-
+ frontend/src/components/ui/Choice.tsx                         |  6 +--
+ frontend/src/components/ui/ConfirmDialog.tsx                  |  2 +-
+ frontend/src/components/ui/Feedback.tsx                       |  4 +-
+ frontend/src/components/ui/Input.tsx                          |  4 +-
+ frontend/tests/e2e/layout.spec.ts                             | 40 ++++++++++++++++
+ 39 files changed, 239 insertions(+), 130 deletions(-)
+```

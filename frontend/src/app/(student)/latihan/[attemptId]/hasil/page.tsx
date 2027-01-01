@@ -33,7 +33,7 @@ export default async function ResultPage({ params }: PageProps<"/latihan/[attemp
       </h1>
       <ResultSummary review={review} bestScore={best} timed={attempt.time_limit_seconds !== null} />
       {review.chapter.youtube_video_id && (
-        <Link href={`/belajar/bab/${review.chapter.id}`} className="font-semibold underline">
+        <Link href={`/belajar/bab/${review.chapter.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
           Tonton ulang video materi
         </Link>
       )}
