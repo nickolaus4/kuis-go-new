@@ -329,3 +329,13 @@ Pemutaran video diuji manual oleh pemilik: lulus. T-302 dicentang (menutup ADR-0
 ## Catatan 2027-01-01: Docker
 - Profil `app` awalnya gagal build (test frontend mengimpor `testdata/` di luar context); diperbaiki lewat `frontend/.dockerignore`.
 - `up --build --wait`, `/readyz`, `/masuk` (200), `down` lalu `up`: lulus, data admin tetap ada. `make check` tidak dijalankan (`make` tidak tersedia).
+
+## 2027-01-01 - Fix login Docker: "Origin permintaan tidak diizinkan"
+
+**Penyebab** - `ALLOWED_ORIGINS` hanya `http://localhost:3000`; membuka aplikasi lewat `http://127.0.0.1:3000` ditolak 403 `FORBIDDEN_ORIGIN`.
+
+**Perubahan** - `infra/docker-compose.yml`: `http://127.0.0.1:${FRONTEND_PORT}` selalu ditambahkan ke `ALLOWED_ORIGINS` backend. `.env` tidak diubah.
+
+**Test** - `up -d --build --wait` lulus; login admin, siswa7, siswa8 lewat `localhost:3000` dan `127.0.0.1:3000` = 200 (request curl dengan header Origin); origin asing tetap 403. `make check` tidak dijalankan.
+
+**Catatan** - Domain/IP lain (LAN, Tailscale) harus ditambahkan ke `ALLOWED_ORIGINS` di `.env`, lalu `up -d`.
