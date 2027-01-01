@@ -93,6 +93,7 @@ services:
       # Request datang dari container frontend (Next.js proxy) di jaringan Docker.
       TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
       MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-5242880}
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     depends_on:

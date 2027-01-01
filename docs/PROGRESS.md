@@ -346,3 +346,19 @@ Pemutaran video diuji manual oleh pemilik: lulus. T-302 dicentang (menutup ADR-0
 **Test** - `bugs.spec.ts` gagal sebelum perbaikan, lulus sesudahnya. `chapter` 6/6, `questions` + `bugs` 10/10 (Docker, desktop + mobile). `tsc` lulus, lint 0 error (1 warning lama), unit 65/65.
 
 **Catatan** - Suite E2E penuh dan `make check` tidak dijalankan. Menjalankan beberapa spec sekaligus bisa kena rate limit login (429). Cek manual video asli belum dilakukan.
+
+## 2027-01-01 - T-001 s.d. T-006, T-701, T-703 s.d. T-705 - Verifikasi akhir
+Host Windows tanpa `make`: perintah setara dijalankan lewat Docker Compose, kontainer Go, dan `corepack pnpm`.
+
+**Lulus (dicentang)**
+- T-002: postgres 18.7, database `mathsmp` + `mathsmp_test`, S3 anonim 403, 9333/8888 tidak dipublikasikan (8888 di host dipakai `httpd` lain), data bertahan, secret kosong ditolak.
+- T-003/T-004: build, vet, test `-race` dua kali hijau; `/readyz` 503 saat SeaweedFS mati lalu 200 tanpa restart; `bucket ready` tiap start; SIGTERM -> `shutdown complete`, exit 0.
+- T-005: migrasi down/up (6 versi), `migrate new`, `make sqlc` tanpa selisih, pesan `TEST_DATABASE_URL`, lint 0 issue.
+- T-006: lint, typecheck, test, build, smoke E2E (6) hijau; rewrite dan header Origin benar.
+- T-703: compose valid; HTTPS login, cookie `Secure`, upload & gambar tersaji; 7 MB -> 413; `X-Forwarded-For` palsu tetap kena 429; data & sesi bertahan setelah restart; DB/S3 tidak dipublikasikan; non-root; backend 56,8 MB (di atas panduan 40 MB, lihat ADR-014), frontend 231 MB.
+- T-704: backup (1 berkas = 1 object), restore ke volume kosong, retensi, batal tanpa konfirmasi.
+
+**Belum lulus (tidak dicentang)**
+- T-001: `git status` belum bersih; commit oleh pemilik repo.
+- T-701: pemutaran video YouTube asli di bawah CSP harus dicek manual oleh pemilik. Sudah lulus: 0 pelanggaran CSP di halaman utama; `000005_ke_000006.sql` berhasil di DB sementara. T-702 sudah dicentang walau bergantung pada T-701.
+- T-705: CI belum pernah berjalan di GitHub. Sudah lulus: test route gagal saat dokumentasi dihapus; stack dari salinan bersih naik (112 detik); label `ADMIN_GUIDE.md` ada di UI.

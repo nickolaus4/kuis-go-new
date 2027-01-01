@@ -123,3 +123,6 @@ Format: **Konteks → Keputusan → Konsekuensi**.
 - **Konteks:** Proxy `/api/v1` Next.js meneruskan `X-Forwarded-For` dari klien. Backend memercayai proxy ini, sehingga rate limit per IP bisa dilewati jika port frontend diakses langsung (diuji lewat IP LAN).
 - **Keputusan:** Produksi wajib merutekan `/api/*` dari Caddy langsung ke backend (PLAN T-703) dan tidak membuka port frontend/backend ke publik.
 - **Konsekuensi:** Uji pemalsuan header ini lagi di T-703. Batas login gagal per email tetap berlaku.
+
+## ADR-014 - Penyimpangan Fase 7 (ops)
+- **Keputusan:** (1) Tidak ada `infra/seaweedfs/s3.json.tmpl`; `render-s3-config.sh` memakai heredoc. (2) Image backend 56,8 MB (panduan < 40 MB) karena memuat dua binary, `api` dan `manage` (migrasi, admin, healthcheck). Diterima.

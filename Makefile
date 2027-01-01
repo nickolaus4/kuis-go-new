@@ -174,3 +174,12 @@ e2e: ## E2E Playwright (stack harus sudah berjalan)
 .PHONY: check
 check: lint-backend test-backend lint-frontend test-frontend ## Semua lint + test (wajib hijau di setiap task)
 	@echo "✓ semua pemeriksaan lulus"
+
+# ------------------------------------------------------------- operasi ---
+.PHONY: backup
+backup: ## Backup database + media stack produksi ke backups/
+	bash infra/scripts/backup.sh
+
+.PHONY: restore
+restore: ## Pulihkan backup: make restore FILE=backups/db/x.dump
+	@bash infra/scripts/restore.sh "$(FILE)"

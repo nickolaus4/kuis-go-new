@@ -1,0 +1,20 @@
+{$APP_DOMAIN} {
+	encode zstd gzip
+	@upload path /api/v1/admin/media
+	handle @upload {
+		request_body {
+			max_size 6MB
+		}
+		reverse_proxy backend:8080
+	}
+	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy backend:8080
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+	header -Server
+}

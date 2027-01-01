@@ -44,8 +44,11 @@ docker compose --env-file .env -f infra/docker-compose.yml --profile app up -d -
 docker compose --env-file .env -f infra/docker-compose.yml restart backend
 ```
 
-Catatan: di mode ini `AUTH_RATE_LIMIT_PER_MINUTE` dari `.env` tidak diteruskan ke backend, jadi
-batasnya 10 login/daftar per menit.
+Catatan: batas login/daftar per IP mengikuti `AUTH_RATE_LIMIT_PER_MINUTE` di `.env` (bawaan 10 bila
+kosong). Setelah mengubahnya, jalankan `up -d` lagi.
+
+Panduan ini untuk development. Server produksi: [DEPLOY.md](DEPLOY.md). Backup & restore produksi
+(database **dan** gambar): [BACKUP.md](BACKUP.md).
 
 ## Mode B: database di Docker, aplikasi di komputer (untuk coding)
 
@@ -127,5 +130,5 @@ Berisi data siswa: simpan aman, jangan di-commit. Gambar soal (SeaweedFS) tidak 
 |---|---|
 | `port is already allocated` | Matikan aplikasi pemakai port, atau ubah `*_PORT` di `.env` |
 | `object storage tidak siap` | Buat ulang `s3.json`, lalu `up -d --force-recreate seaweedfs` |
-| `RATE_LIMITED` | Tunggu 1 menit (batas per IP) atau 15 menit (5 kali salah password per email) |
+| `RATE_LIMITED` | Tunggu 1 menit (batas per IP) atau 15 menit (5 kali salah password per email). Saat development, naikkan `AUTH_RATE_LIMIT_PER_MINUTE` di `.env` lalu `up -d` |
 | Halaman tidak bisa dibuka | Cek `ps` dan `logs`, pastikan Docker Desktop jalan |

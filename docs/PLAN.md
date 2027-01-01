@@ -505,7 +505,7 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 
 ---
 
-### [ ] T-002 · Infra · Docker Compose dev: PostgreSQL 18 + SeaweedFS
+### [x] T-002 · Infra · Docker Compose dev: PostgreSQL 18 + SeaweedFS
 
 **Dependensi:** T-001  ·  **Asal:** tambahan (diskusi: "Docker di VPS")
 
@@ -520,19 +520,19 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 - Target Makefile: `infra-init`, `infra-up` (`docker compose --env-file .env -f infra/docker-compose.yml up -d --wait`), `infra-down`, `infra-logs`, `infra-reset` (`down -v`, dengan prompt konfirmasi).
 
 **Ekspektasi hasil saat testing:**
-- [ ] `make infra-init && make infra-up` selesai tanpa error, dan `docker compose ps` menunjukkan kedua service *healthy*/*running* dalam ≤ 60 detik.
-- [ ] `docker compose exec postgres psql -U mathsmp -d mathsmp -c 'select version();'` mencetak `PostgreSQL 18.x`.
-- [ ] `docker compose exec postgres psql -U mathsmp -lqt` memuat database `mathsmp` **dan** `mathsmp_test`.
-- [ ] `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8333/` mengembalikan kode HTTP (bukan *connection refused*). Akses anonim ditolak (4xx), yang membuktikan gateway S3 hidup dan autentikasi aktif. Uji kredensial penuh ada di T-003.
-- [ ] Port 9333/8888 **tidak** bisa diakses dari host (`nc -z 127.0.0.1 9333` gagal).
-- [ ] `make infra-down && make infra-up`: data tetap ada (tabel uji yang dibuat manual masih ada).
-- [ ] `S3_SECRET_KEY` kosong menyebabkan `make infra-init` gagal dengan pesan jelas.
+- [x] `make infra-init && make infra-up` selesai tanpa error, dan `docker compose ps` menunjukkan kedua service *healthy*/*running* dalam ≤ 60 detik.
+- [x] `docker compose exec postgres psql -U mathsmp -d mathsmp -c 'select version();'` mencetak `PostgreSQL 18.x`.
+- [x] `docker compose exec postgres psql -U mathsmp -lqt` memuat database `mathsmp` **dan** `mathsmp_test`.
+- [x] `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8333/` mengembalikan kode HTTP (bukan *connection refused*). Akses anonim ditolak (4xx), yang membuktikan gateway S3 hidup dan autentikasi aktif. Uji kredensial penuh ada di T-003.
+- [x] Port 9333/8888 **tidak** bisa diakses dari host (`nc -z 127.0.0.1 9333` gagal).
+- [x] `make infra-down && make infra-up`: data tetap ada (tabel uji yang dibuat manual masih ada).
+- [x] `S3_SECRET_KEY` kosong menyebabkan `make infra-init` gagal dengan pesan jelas.
 
 **Artefak:** `infra/docker-compose.yml`, `infra/postgres/init/01-create-test-db.sh`, `infra/seaweedfs/s3.json.tmpl`, `infra/scripts/render-s3-config.sh`, `Makefile`
 
 ---
 
-### [ ] T-003 · Backend · Scaffold Go API: config, server, health check, storage client
+### [x] T-003 · Backend · Scaffold Go API: config, server, health check, storage client
 
 **Dependensi:** T-002  ·  **Asal:** tambahan (diskusi: "Application & API Layer")
 
@@ -549,19 +549,19 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 - Target `make dev-backend` (memuat `.env` lalu `go run ./cmd/api`).
 
 **Ekspektasi hasil saat testing:**
-- [ ] `go build ./... && go vet ./...` lulus.
-- [ ] Unit test config: `DATABASE_URL` kosong → error yang memuat teks `DATABASE_URL`; `SESSION_TTL=abc` → error parsing.
-- [ ] `curl -i localhost:8080/healthz` → `200`.
-- [ ] `curl localhost:8080/readyz` → `200` dengan `database:ok`, `storage:ok`.
-- [ ] `docker compose stop seaweedfs` → `/readyz` mengembalikan `503` dengan `storage:"error"`. Setelah `start` kembali → `200` **tanpa** restart API.
-- [ ] Start pertama membuat bucket `mathsmp-media` otomatis (log `bucket ready`). Start kedua tidak error.
-- [ ] Ctrl+C → log `shutdown complete`, exit code 0.
+- [x] `go build ./... && go vet ./...` lulus.
+- [x] Unit test config: `DATABASE_URL` kosong → error yang memuat teks `DATABASE_URL`; `SESSION_TTL=abc` → error parsing.
+- [x] `curl -i localhost:8080/healthz` → `200`.
+- [x] `curl localhost:8080/readyz` → `200` dengan `database:ok`, `storage:ok`.
+- [x] `docker compose stop seaweedfs` → `/readyz` mengembalikan `503` dengan `storage:"error"`. Setelah `start` kembali → `200` **tanpa** restart API.
+- [x] Start pertama membuat bucket `mathsmp-media` otomatis (log `bucket ready`). Start kedua tidak error.
+- [x] Ctrl+C → log `shutdown complete`, exit code 0.
 
 **Artefak:** `backend/go.mod`, `backend/cmd/api/main.go`, `backend/internal/config/*`, `backend/internal/storage/*`
 
 ---
 
-### [ ] T-004 · Backend · Fondasi lintas-fitur: respons, error, validasi, logging, middleware
+### [x] T-004 · Backend · Fondasi lintas-fitur: respons, error, validasi, logging, middleware
 
 **Dependensi:** T-003  ·  **Asal:** item diskusi **#22** (dipindah ke awal)
 
@@ -579,20 +579,20 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 - Isi bagian konvensi di `docs/api.md`.
 
 **Ekspektasi hasil saat testing** (unit test dengan `httptest` dan route khusus test, **tanpa** route debug di binary produksi):
-- [ ] Handler yang mengembalikan `NotFound` → status 404, body `{"error":{"code":"NOT_FOUND",...},"request_id":"<id>"}`, dan header `X-Request-ID` sama dengan `request_id` di body.
-- [ ] Handler yang `panic` → 500 `INTERNAL_ERROR`, server tetap hidup, dan log memuat stack trace.
-- [ ] Error biasa `errors.New("db password=xyz")` → body 500 **tidak** memuat `password=xyz`.
-- [ ] JSON rusak → 400 `BAD_REQUEST`. Field tak dikenal → 400. Field wajib kosong → 422 dengan `details:[{"field":"email","message":"wajib diisi"}]`.
-- [ ] Body 1,5 MiB → 413 `PAYLOAD_TOO_LARGE`.
-- [ ] POST dengan `Origin: https://evil.example` → 403 `FORBIDDEN_ORIGIN`. Dengan `Origin: http://localhost:3000` → lolos. Tanpa `Origin` → lolos. GET dengan origin asing → lolos.
-- [ ] Route tak dikenal → 404 JSON (bukan HTML). Method salah → 405 JSON.
-- [ ] Baris access log memuat `request_id`, `status`, `latency_ms` dan tidak memuat isi body.
+- [x] Handler yang mengembalikan `NotFound` → status 404, body `{"error":{"code":"NOT_FOUND",...},"request_id":"<id>"}`, dan header `X-Request-ID` sama dengan `request_id` di body.
+- [x] Handler yang `panic` → 500 `INTERNAL_ERROR`, server tetap hidup, dan log memuat stack trace.
+- [x] Error biasa `errors.New("db password=xyz")` → body 500 **tidak** memuat `password=xyz`.
+- [x] JSON rusak → 400 `BAD_REQUEST`. Field tak dikenal → 400. Field wajib kosong → 422 dengan `details:[{"field":"email","message":"wajib diisi"}]`.
+- [x] Body 1,5 MiB → 413 `PAYLOAD_TOO_LARGE`.
+- [x] POST dengan `Origin: https://evil.example` → 403 `FORBIDDEN_ORIGIN`. Dengan `Origin: http://localhost:3000` → lolos. Tanpa `Origin` → lolos. GET dengan origin asing → lolos.
+- [x] Route tak dikenal → 404 JSON (bukan HTML). Method salah → 405 JSON.
+- [x] Baris access log memuat `request_id`, `status`, `latency_ms` dan tidak memuat isi body.
 
 **Artefak:** `backend/internal/httpx/*`, `docs/api.md`
 
 ---
 
-### [ ] T-005 · DB · Tooling migrasi, sqlc & harness test database
+### [x] T-005 · DB · Tooling migrasi, sqlc & harness test database
 
 **Dependensi:** T-003  ·  **Asal:** tambahan
 
@@ -610,18 +610,18 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 - Query contoh sementara `queries/health.sql`: `-- name: Ping :one SELECT 1;`
 
 **Ekspektasi hasil saat testing:**
-- [ ] `make migrate-up` → `migrate version` = 1. `make migrate-down` → tidak ada versi. `make migrate-up` lagi → sukses (migrasi bisa dibalik).
-- [ ] `make sqlc` sukses dan menghasilkan `internal/db/sqlcdb/*.go`. `go build ./...` lulus.
-- [ ] Test integrasi contoh (`Ping` via testutil) lulus. `make test-backend` dijalankan **dua kali berturut-turut** tetap hijau (harness idempoten).
-- [ ] `TEST_DATABASE_URL` dikosongkan → test gagal dengan pesan yang menyebut variabel tersebut.
-- [ ] `make lint-backend` → 0 issue.
-- [ ] `make migrate-new name=contoh` membuat `000002_contoh.up.sql` dan `.down.sql` (hapus kembali sebelum commit).
+- [x] `make migrate-up` → `migrate version` = 1. `make migrate-down` → tidak ada versi. `make migrate-up` lagi → sukses (migrasi bisa dibalik).
+- [x] `make sqlc` sukses dan menghasilkan `internal/db/sqlcdb/*.go`. `go build ./...` lulus.
+- [x] Test integrasi contoh (`Ping` via testutil) lulus. `make test-backend` dijalankan **dua kali berturut-turut** tetap hijau (harness idempoten).
+- [x] `TEST_DATABASE_URL` dikosongkan → test gagal dengan pesan yang menyebut variabel tersebut.
+- [x] `make lint-backend` → 0 issue.
+- [x] `make migrate-new name=contoh` membuat `000002_contoh.up.sql` dan `.down.sql` (hapus kembali sebelum commit).
 
 **Artefak:** `backend/migrations/*`, `backend/cmd/manage/*`, `backend/sqlc.yaml`, `backend/internal/db/*`, `backend/internal/testutil/*`, `backend/.golangci.yml`
 
 ---
 
-### [ ] T-006 · UI · Scaffold Next.js 16 + Tailwind v4 + API client + tooling test
+### [x] T-006 · UI · Scaffold Next.js 16 + Tailwind v4 + API client + tooling test
 
 **Dependensi:** T-001, T-004  ·  **Asal:** tambahan (diskusi: "Client Layer")
 
@@ -642,12 +642,12 @@ Fase 0 Fondasi ─► Fase 1 Auth ─► Fase 2 Data & API Konten ─► Fase 3 
 - Target Makefile: `dev-frontend`, `test-frontend`, `lint-frontend` (lint + typecheck), `e2e`. Target `check` = `lint-backend test-backend lint-frontend test-frontend`.
 
 **Ekspektasi hasil saat testing:**
-- [ ] `pnpm build`, `pnpm lint`, `pnpm typecheck`, dan `pnpm test` semuanya hijau.
-- [ ] Unit test `apiFetch`: mock respons 404 `{"error":{"code":"NOT_FOUND",...}}` → melempar `ApiError` dengan `code === 'NOT_FOUND'` dan `status === 404`. Mock 200 `{"data":{"x":1}}` → mengembalikan `{x:1}`. `fetch` melempar → `NETWORK_ERROR`.
-- [ ] Dengan backend berjalan: `curl -i localhost:3000/api/v1/tidak-ada` → 404 dengan body JSON dari Go (`"code":"NOT_FOUND"`) dan header `X-Request-ID` (membuktikan rewrite berfungsi).
-- [ ] `curl -i -X POST -H 'Origin: http://localhost:3000' localhost:3000/api/v1/tidak-ada` → 404 (bukan 403), yang membuktikan header Origin melewati proxy dengan benar.
-- [ ] `pnpm e2e` (smoke test membuka `/`) lulus di kedua project.
-- [ ] `make check` hijau.
+- [x] `pnpm build`, `pnpm lint`, `pnpm typecheck`, dan `pnpm test` semuanya hijau.
+- [x] Unit test `apiFetch`: mock respons 404 `{"error":{"code":"NOT_FOUND",...}}` → melempar `ApiError` dengan `code === 'NOT_FOUND'` dan `status === 404`. Mock 200 `{"data":{"x":1}}` → mengembalikan `{x:1}`. `fetch` melempar → `NETWORK_ERROR`.
+- [x] Dengan backend berjalan: `curl -i localhost:3000/api/v1/tidak-ada` → 404 dengan body JSON dari Go (`"code":"NOT_FOUND"`) dan header `X-Request-ID` (membuktikan rewrite berfungsi).
+- [x] `curl -i -X POST -H 'Origin: http://localhost:3000' localhost:3000/api/v1/tidak-ada` → 404 (bukan 403), yang membuktikan header Origin melewati proxy dengan benar.
+- [x] `pnpm e2e` (smoke test membuka `/`) lulus di kedua project.
+- [x] `make check` hijau.
 
 **Artefak:** `frontend/*` (scaffold), `frontend/src/lib/api/*`, konfigurasi Vitest/Playwright, `Makefile`
 
@@ -1823,7 +1823,7 @@ CREATE INDEX premium_grants_user_idx ON premium_grants(user_id, ends_at) WHERE r
 
 ---
 
-### [ ] T-703 · Ops · Docker produksi, Caddy (HTTPS) & compose produksi
+### [x] T-703 · Ops · Docker produksi, Caddy (HTTPS) & compose produksi
 
 **Dependensi:** T-702  ·  **Asal:** diskusi ("Docker di VPS / Cloud PaaS")
 
@@ -1863,19 +1863,19 @@ CREATE INDEX premium_grants_user_idx ON premium_grants(user_id, ends_at) WHERE r
   - Prosedur update (pull → build → migrate → `up -d`) dan rollback (tag image sebelumnya; hati-hati dengan `migrate down`).
 
 **Ekspektasi hasil saat testing:**
-- [ ] `docker compose -f infra/docker-compose.prod.yml --env-file .env.production.example config` valid.
-- [ ] Simulasi lokal dengan `APP_DOMAIN=localhost` (TLS internal Caddy): `https://localhost` terbuka, login berhasil, cookie memiliki flag `Secure`, upload gambar berhasil, dan gambar tersaji.
-- [ ] `nc -z localhost 5432` dan `nc -z localhost 8333` gagal (DB dan storage tidak terekspos).
-- [ ] `docker inspect` menunjukkan backend dan frontend berjalan sebagai user non-root.
-- [ ] Ukuran image: backend < 40 MB, frontend < 250 MB (panduan).
-- [ ] Service `migrate` selesai dengan exit 0 sebelum backend start. Restart seluruh stack tidak menghilangkan data.
-- [ ] Upload 7 MB → ditolak di Caddy (413).
+- [x] `docker compose -f infra/docker-compose.prod.yml --env-file .env.production.example config` valid.
+- [x] Simulasi lokal dengan `APP_DOMAIN=localhost` (TLS internal Caddy): `https://localhost` terbuka, login berhasil, cookie memiliki flag `Secure`, upload gambar berhasil, dan gambar tersaji.
+- [x] `nc -z localhost 5432` dan `nc -z localhost 8333` gagal (DB dan storage tidak terekspos).
+- [x] `docker inspect` menunjukkan backend dan frontend berjalan sebagai user non-root.
+- [x] Ukuran image: backend < 40 MB, frontend < 250 MB (panduan).
+- [x] Service `migrate` selesai dengan exit 0 sebelum backend start. Restart seluruh stack tidak menghilangkan data.
+- [x] Upload 7 MB → ditolak di Caddy (413).
 
 **Artefak:** `backend/Dockerfile`, `frontend/Dockerfile`, `infra/docker-compose.prod.yml`, `infra/caddy/Caddyfile`, `.env.production.example`, `docs/DEPLOY.md`
 
 ---
 
-### [ ] T-704 · Ops · Backup & restore (PostgreSQL + SeaweedFS)
+### [x] T-704 · Ops · Backup & restore (PostgreSQL + SeaweedFS)
 
 **Dependensi:** T-703  ·  **Asal:** tambahan
 
@@ -1890,10 +1890,10 @@ CREATE INDEX premium_grants_user_idx ON premium_grants(user_id, ends_at) WHERE r
 - `docs/BACKUP.md`: prosedur dan **latihan restore**.
 
 **Ekspektasi hasil saat testing:**
-- [ ] `make backup` menghasilkan file dump yang tidak kosong dan folder media yang jumlah object-nya sama dengan isi bucket.
-- [ ] **Latihan restore:** stack baru (volume kosong) → restore → login siswa lama berhasil, gambar soal tampil, dan progres siswa utuh.
-- [ ] Skrip retensi menghapus backup yang melewati kebijakan (disimulasikan dengan `touch -d`).
-- [ ] `restore.sh` tanpa konfirmasi → batal tanpa perubahan.
+- [x] `make backup` menghasilkan file dump yang tidak kosong dan folder media yang jumlah object-nya sama dengan isi bucket.
+- [x] **Latihan restore:** stack baru (volume kosong) → restore → login siswa lama berhasil, gambar soal tampil, dan progres siswa utuh.
+- [x] Skrip retensi menghapus backup yang melewati kebijakan (disimulasikan dengan `touch -d`).
+- [x] `restore.sh` tanpa konfirmasi → batal tanpa perubahan.
 
 **Artefak:** `infra/scripts/{backup,restore}.sh`, `docs/BACKUP.md`, target `backup`/`restore`
 

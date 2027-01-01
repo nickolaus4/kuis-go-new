@@ -1,8 +1,17 @@
 # MathSMP — Aplikasi Latihan Matematika SMP
 
 Aplikasi web latihan soal matematika SMP kelas 7–9 (latihan bertahap, pembahasan, video singkat YouTube).
-Status: **Fase 0 (setup) dan Fase 1 (autentikasi) selesai** — registrasi & login siswa, login admin,
-route guard, komponen UI dasar, dan landing page. Rencana lengkap: [`docs/PLAN.md`](docs/PLAN.md).
+Fitur: latihan per bab, pembahasan, progres, panel admin, premium. Rencana: [`docs/PLAN.md`](docs/PLAN.md), status: [`docs/PROGRESS.md`](docs/PROGRESS.md).
+Panduan: [deploy](docs/DEPLOY.md) · [backup](docs/BACKUP.md) · [guru](docs/ADMIN_GUIDE.md).
+
+```mermaid
+flowchart LR
+  B[Browser] --> C[Caddy - produksi] --> F[Next.js]
+  C -->|/api| A[Go API]
+  F --> A
+  A --> P[(PostgreSQL)]
+  A --> S[(SeaweedFS)]
+```
 
 | Lapisan | Teknologi |
 |---|---|
@@ -82,7 +91,7 @@ Folder [`database/`](database/README.md) berisi SQL siap jalan yang identik deng
 | Kondisi database Anda | Jalankan |
 |---|---|
 | Baru / kosong | `make db-apply FILE=database/schema.sql` |
-| Sudah versi 1 (dari paket Fase 0) | `make db-apply FILE=database/upgrade/000001_ke_000002.sql` |
+| Sudah berisi versi lama | file `database/upgrade/` yang sesuai, berurutan |
 | Ingin akun contoh | `make db-seed-dev` |
 
 Dengan `psql` lokal: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql`.
@@ -104,8 +113,8 @@ Tidak ada pendaftaran admin lewat web. Lupa password admin: `make admin-reset-pa
 |---|---|
 | `/` | Landing page + contoh soal interaktif |
 | `/daftar`, `/masuk`, `/privasi` | Registrasi siswa, login, kebijakan privasi (template) |
-| `/belajar`, `/progres` | Halaman siswa (wajib login; isi menyusul di Fase 4–5) |
-| `/admin/masuk`, `/admin` | Login & panel admin (bab/soal/siswa menyusul) |
+| `/belajar`, `/progres` | Halaman siswa (wajib login; pilih kelas & bab, latihan, progres) |
+| `/admin/masuk`, `/admin` | Login & panel admin (bab, soal, siswa) |
 | `/dev/ui`, `/dev/status` | Galeri komponen & status sistem (hanya development) |
 
 ---
@@ -121,7 +130,7 @@ Jalankan setelah langkah di atas. Semua harus sesuai kolom "Hasil yang diharapka
 | `curl -s localhost:8080/readyz` | `{"checks":{"database":"ok","storage":"ok"},"status":"ready"}` |
 | `curl -s localhost:3000/api/v1/tidak-ada` | `{"error":{"code":"NOT_FOUND",...},"request_id":"..."}` (lewat proxy Next.js) |
 | `curl -s -X POST -H 'Origin: https://evil.example' localhost:3000/api/v1/x` | HTTP 403 `FORBIDDEN_ORIGIN` |
-| `make migrate-status` | `versi database: 2`, `[x] 000001_init`, `[x] 000002_users_sessions` |
+| `make migrate-status` | `versi database: 6`, semua migrasi `[x]` |
 | Buka http://localhost:3000/dev/status | "Status sistem: **Siap**" dengan tiga ✓ (mode development) |
 | Daftar di http://localhost:3000/daftar | Masuk otomatis ke `/belajar` dengan sapaan & badge kelas |
 | Buka http://localhost:3000/admin tanpa login | Dialihkan ke `/admin/masuk?next=%2Fadmin` |
@@ -234,7 +243,7 @@ make e2e           # stack harus sudah berjalan (Opsi A atau B)
 │   ├── seaweedfs/           s3.json (dibuat oleh make infra-init, di-gitignore)
 │   └── scripts/
 ├── database/                SQL siap pakai: schema, upgrade, rollback, seed_dev (lihat database/README.md)
-├── docs/                    PLAN, PROGRESS, DECISIONS, api
+├── docs/                    PLAN, PROGRESS, DECISIONS, api, DEPLOY, BACKUP, ADMIN_GUIDE
 ├── .env.example
 └── Makefile
 ```
@@ -256,17 +265,17 @@ make e2e           # stack harus sudah berjalan (Opsi A atau B)
 | `go: downloading go1.27...` | Normal: Go mengunduh toolchain sesuai `go.mod`. |
 | Frontend: halaman "Belum siap" | Backend tidak berjalan / tidak bisa menjangkau DB atau storage. Cek `curl localhost:8080/readyz` dan log backend. |
 | Build Next.js: error `cookies()` di luar `<Suspense>` | Cache Components aktif: komponen yang membaca cookies/data per-request wajib dibungkus `<Suspense>`. Baca `frontend/node_modules/next/dist/docs/app/guides/authentication-with-cache-components.md`. |
+| Login berhasil tetapi langsung keluar (HTTP) | Cookie `Secure` tidak dikirim lewat HTTP. Dev: `COOKIE_SECURE=false`; produksi: wajib HTTPS. |
+| `port 8333` bentrok | Ubah `S3_PORT` dan `S3_ENDPOINT` di `.env`. |
 | PostgreSQL 18 gagal start setelah upgrade dari volume lama | Image 18 memakai path volume `/var/lib/postgresql`. Volume dari versi lama tidak kompatibel; jalankan `make infra-reset` (dev). |
 
 ---
 
 ## 8. Untuk AI agent / pengembang berikutnya
 
-1. Baca [`docs/PLAN.md`](docs/PLAN.md) §4 (keputusan teknis mengikat) dan §7 (aturan kerja).
-2. Fase 0 dan Fase 1 (T-001–T-106) sudah tersedia; status verifikasinya ada di
-   [`docs/PROGRESS.md`](docs/PROGRESS.md). Selesaikan butir Docker yang masih terbuka, lalu lanjut ke **T-201**.
-3. Penyimpangan dari rencana dicatat di [`docs/DECISIONS.md`](docs/DECISIONS.md).
-4. Frontend: baca `frontend/AGENTS.md` — dokumentasi Next.js versi terpasang ada di `node_modules/next/dist/docs/`.
+1. Baca [`docs/PLAN.md`](docs/PLAN.md) §4 dan §7.
+2. Penyimpangan dari rencana dicatat di [`docs/DECISIONS.md`](docs/DECISIONS.md).
+3. Frontend: baca `frontend/AGENTS.md`.
 
 ## Akun contoh (khusus development)
 

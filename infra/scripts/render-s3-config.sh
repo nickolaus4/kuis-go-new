@@ -2,7 +2,8 @@
 # Membuat infra/seaweedfs/s3.json (kredensial S3 SeaweedFS) dari S3_ACCESS_KEY dan
 # S3_SECRET_KEY di file .env. File hasil berisi rahasia dan sudah di-.gitignore.
 #
-# Pemakaian: infra/scripts/render-s3-config.sh [path/.env]
+# Pemakaian: infra/scripts/render-s3-config.sh [path/.env] [prod]
+# prod: menulis s3.prod.json dengan izin terbatas pada S3_BUCKET (tanpa Admin).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -42,6 +43,13 @@ for pair in "S3_ACCESS_KEY:$AK:8" "S3_SECRET_KEY:$SK:16"; do
 done
 (( fail == 0 )) || exit 1
 
+ACTIONS='"Admin", "Read", "Write", "List", "Tagging"'
+if [[ "${2:-}" == prod ]]; then
+  OUT="$ROOT/infra/seaweedfs/s3.prod.json"
+  B="$(read_var S3_BUCKET)"; B="${B:-mathsmp-media}"
+  ACTIONS="\"Read:$B\", \"Write:$B\", \"List:$B\""
+fi
+
 umask 022
 cat > "$OUT" <<JSON
 {
@@ -51,7 +59,7 @@ cat > "$OUT" <<JSON
       "credentials": [
         { "accessKey": "$AK", "secretKey": "$SK" }
       ],
-      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+      "actions": [$ACTIONS]
     }
   ]
 }

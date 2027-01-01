@@ -57,7 +57,7 @@ func (s *S3) EnsureBucket(ctx context.Context) error {
 		if again, err2 := s.client.BucketExists(ctx, s.bucket); err2 == nil && again {
 			return nil
 		}
-		return fmt.Errorf("storage: membuat bucket %q: %w", s.bucket, err)
+		return fmt.Errorf("storage: bucket %q tidak ada dan gagal dibuat (kredensial tanpa izin Admin? buat bucket saat deploy, lihat docs/DEPLOY.md): %w", s.bucket, err)
 	}
 	return nil
 }
