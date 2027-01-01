@@ -51,9 +51,9 @@ export function ReviewList({ items }: { items: ReviewItem[] }) {
         <details
           key={`${item.question_id}-${mobile}`}
           open={!mobile || item.question_id === firstWrong}
-          className="rounded-xl border border-slate-200 bg-white p-4"
+          className="rounded-card border border-slate-200 bg-card p-4 shadow-card"
         >
-          <summary className="cursor-pointer font-semibold">
+          <summary className="cursor-pointer py-2.5 font-semibold">
             Soal {item.position} ·{" "}
             {item.is_correct ? "✓ Benar" : item.selected_option_id ? "✗ Salah" : "– Tidak dijawab"}
           </summary>

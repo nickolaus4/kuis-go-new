@@ -27,7 +27,7 @@ export default async function ProgressPage() {
 
   return (
     <div className="min-w-0 space-y-6">
-      <h1 className="text-3xl font-extrabold tracking-tight text-primary-700">Progres</h1>
+      <h1 className="section-title text-3xl">Progres</h1>
       {chapters.length === 0 ? (
         <EmptyState
           title="Belum ada latihan"
@@ -44,9 +44,9 @@ export default async function ProgressPage() {
       ) : (
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {stats.map(([name, value]) => (
-            <Card key={name}>
+            <Card key={name} className="flex flex-col-reverse justify-end gap-1 text-center">
               <dt className="text-sm text-slate-600">{name}</dt>
-              <dd className="text-2xl font-extrabold text-primary-700">{value}</dd>
+              <dd className="text-4xl font-extrabold tracking-tight break-words text-primary-700">{value}</dd>
             </Card>
           ))}
         </dl>
@@ -58,7 +58,7 @@ export default async function ProgressPage() {
           </h2>
           <ul className="space-y-2">
             {needs_review.map((c) => (
-              <li key={c.chapter_id} className="flex flex-wrap items-center justify-between gap-2">
+              <li key={c.chapter_id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-slate-200 bg-card p-3 shadow-card">
                 <span className="min-w-0 break-words">
                   {c.chapter_title} (skor terakhir {c.last_score})
                 </span>
@@ -78,7 +78,7 @@ export default async function ProgressPage() {
           <ul className="list-disc pl-5">
             {not_started.map((c) => (
               <li key={c.chapter_id}>
-                <Link href={`/belajar/bab/${c.chapter_id}`} className="break-words underline">
+                <Link href={`/belajar/bab/${c.chapter_id}`} className="inline-block py-2.5 break-words underline">
                   {c.title}
                 </Link>
               </li>
@@ -95,7 +95,7 @@ export default async function ProgressPage() {
           <ul className="space-y-2">
             {history.map((a) => (
               <li key={a.id}>
-                <Link href={`/latihan/${a.id}/hasil`} className="break-words underline">
+                <Link href={`/latihan/${a.id}/hasil`} className="inline-block py-2.5 break-words underline">
                   {a.chapter_title} · skor {a.score} ({a.correct_count}/{a.total_questions}) ·{" "}
                   {formatDateTime(a.completed_at)}
                 </Link>

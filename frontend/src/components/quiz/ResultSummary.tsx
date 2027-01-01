@@ -44,7 +44,7 @@ export function ResultSummary({
   }
 
   return (
-    <Card className="space-y-3 text-center">
+    <Card className="space-y-3 border-t-4 border-t-gold-500 text-center">
       <p className="text-6xl font-extrabold text-primary-700">{score}</p>
       <p className="font-semibold">
         {correct_count} dari {total_questions} benar

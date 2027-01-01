@@ -78,7 +78,7 @@ export function StartPracticeForm({
       <label className="flex flex-wrap items-center gap-2">
         Jumlah soal
         <select
-          className="min-h-11 rounded-lg border border-slate-300 px-3"
+          className="min-h-11 rounded-btn border border-slate-300 bg-card px-3"
           value={size}
           onChange={(e) => setCount(Number(e.target.value))}
         >

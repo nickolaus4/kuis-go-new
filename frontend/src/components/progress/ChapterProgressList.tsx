@@ -17,7 +17,7 @@ export function ChapterProgressList({ chapters }: { chapters: Progress["chapters
       <label className="flex items-center gap-2">
         Filter kelas
         <select
-          className="min-h-11 rounded-lg border border-slate-300 px-3"
+          className="min-h-11 rounded-btn border border-slate-300 bg-card px-3"
           value={grade}
           onChange={(e) => setGrade(Number(e.target.value))}
         >
@@ -35,7 +35,7 @@ export function ChapterProgressList({ chapters }: { chapters: Progress["chapters
           <li key={c.chapter_id} className="min-w-0">
             <Card className="h-full space-y-2">
               <h3 className="font-bold break-words">
-                <Link href={`/belajar/bab/${c.chapter_id}`} className="underline">
+                <Link href={`/belajar/bab/${c.chapter_id}`} className="inline-block py-2.5 underline">
                   {c.chapter_title}
                 </Link>
               </h3>

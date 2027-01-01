@@ -21,20 +21,20 @@ export default async function LearnPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-primary-700">
+    <div className="space-y-8">
+      <div className="text-center">
+        <h1 className="section-title text-3xl">
           Halo, {firstName}!
         </h1>
         {user.grade_level && (
-          <p className="mt-2 text-slate-700">Kamu belajar di {gradeLabel(user.grade_level)}.</p>
+          <p className="mt-3 text-slate-700">Kamu belajar di {gradeLabel(user.grade_level)}.</p>
         )}
       </div>
       <ul className="grid gap-4 md:grid-cols-3">
         {grades.map((g) => (
           <li key={g.id}>
             <Link href={`/belajar/kelas/${g.id}`} className="block h-full">
-              <Card className="h-full space-y-2 hover:border-primary-600">
+              <Card className="h-full transition hover:-translate-y-0.5 hover:border-gold-500 space-y-2 border-t-4">
                 <h2 className="flex items-center justify-between gap-2 text-xl font-bold text-slate-900">
                   {gradeLabel(g.id)}
                   {mine(g) && <Badge tone="marker">Kelasmu</Badge>}

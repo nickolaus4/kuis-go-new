@@ -20,7 +20,7 @@ export default async function GradePage({ params }: PageProps<"/belajar/kelas/[g
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-extrabold tracking-tight text-primary-700">
+      <h1 className="section-title text-3xl">
         {gradeLabel(Number(grade))}
       </h1>
       <ChapterGrid key={grade} chapters={chapters} bestScores={bestScores} />

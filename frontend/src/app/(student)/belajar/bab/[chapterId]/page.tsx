@@ -41,17 +41,17 @@ export default async function ChapterPage({ params }: PageProps<"/belajar/bab/[c
   return (
     <div className="min-w-0 space-y-6">
       <nav aria-label="Breadcrumb" className="text-sm break-words text-slate-600">
-        <Link href="/belajar" className="underline">
+        <Link href="/belajar" className="inline-flex min-h-11 min-w-11 items-center underline">
           Belajar
         </Link>
         {" › "}
-        <Link href={`/belajar/kelas/${chapter.grade_id}`} className="underline">
+        <Link href={`/belajar/kelas/${chapter.grade_id}`} className="inline-flex min-h-11 items-center underline">
           {chapter.grade_name}
         </Link>
         {" › "}
         <span aria-current="page">{chapter.title}</span>
       </nav>
-      <h1 className="text-3xl font-extrabold tracking-tight break-words text-primary-700">
+      <h1 className="section-title text-3xl break-words">
         {chapter.title}
       </h1>
 
@@ -108,14 +108,14 @@ export default async function ChapterPage({ params }: PageProps<"/belajar/bab/[c
 
       <nav aria-label="Navigasi bab" className="flex flex-col gap-3 sm:flex-row sm:justify-between">
         {prev && (
-          <Link href={`/belajar/bab/${prev.id}`} className="font-semibold break-words underline">
+          <Link href={`/belajar/bab/${prev.id}`} className="inline-flex min-h-11 items-center font-semibold break-words underline">
             ← {prev.title}
           </Link>
         )}
         {next && (
           <Link
             href={`/belajar/bab/${next.id}`}
-            className="font-semibold break-words underline sm:ml-auto"
+            className="inline-flex min-h-11 items-center font-semibold break-words underline sm:ml-auto"
           >
             {next.title} →
           </Link>

@@ -62,7 +62,7 @@ export function ChapterGrid({
           {shown.map((c) => (
             <li key={c.id} className="min-w-0">
               <Link href={`/belajar/bab/${c.id}`} className="block h-full">
-                <Card className="h-full space-y-3 hover:border-primary-600">
+                <Card className="h-full transition hover:-translate-y-0.5 hover:border-gold-500 space-y-3">
                   <p className="flex items-center justify-between text-sm font-semibold text-slate-600">
                     <span>Bab {c.number}</span>
                     {c.has_video && (

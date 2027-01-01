@@ -43,8 +43,8 @@ export function QuestionView({
               <li key={o.id}>
                 <label
                   className={cn(
-                    "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg border p-3",
-                    selected ? "border-primary-600 bg-primary-50" : "border-slate-300",
+                    "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-btn border bg-card p-3",
+                    selected ? "border-primary-600 bg-primary-50 ring-1 ring-primary-600" : "border-slate-300",
                   )}
                 >
                   <input
@@ -67,7 +67,7 @@ export function QuestionView({
             <li
               key={o.id}
               className={cn(
-                "flex flex-wrap items-start gap-3 rounded-lg border p-3",
+                "flex flex-wrap items-start gap-3 rounded-btn border bg-card p-3",
                 correct
                   ? "border-success bg-success-50"
                   : wrong

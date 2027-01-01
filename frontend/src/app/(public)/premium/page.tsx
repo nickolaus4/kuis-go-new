@@ -30,8 +30,8 @@ async function PremiumStatus() {
 export default function PremiumPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-12">
-      <h1 className="text-3xl font-extrabold tracking-tight text-primary-700">Premium</h1>
-      <Card className="space-y-3">
+      <h1 className="section-title text-3xl">Premium</h1>
+      <Card className="space-y-3 border-t-4 border-t-gold-500">
         <ul className="list-disc space-y-1 pl-6">
           <li>Membuka semua bab Premium.</li>
           <li>Ringkasan konsep dan video di bab Premium.</li>
