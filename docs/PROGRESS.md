@@ -452,3 +452,164 @@ Host Windows tanpa `make`: perintah setara dijalankan lewat Docker Compose, kont
 **Lulus** - typecheck, lint (1 warning lama), Vitest 67, next build.
 
 **Belum diverifikasi** - Playwright; spec E2E belum diperbarui.
+
+## 2027-01-02 - T-804 s.d. T-810 - Verifikasi dan penutupan Fase 8
+
+Menggantikan catatan "Belum diverifikasi" pada entri T-801 s.d. T-809 di atas.
+
+**Perubahan**
+- `QuizPlayer`: opsi nonaktif sampai hydration. Sebelumnya klik dini mencentang opsi tanpa menyimpan jawaban.
+- `ChapterProgressList`: `aria-label` akurasi kini memuat judul subbab.
+- E2E: `full-flow.spec.ts` ditulis ulang sesuai T-810; `subchapter-admin.spec.ts` dan `subchapter-student.spec.ts` baru.
+- `docs/PLAN.md` (paragraf 1, 4.6, Lampiran A/B), panduan admin, ADR-016 s.d. ADR-022.
+
+**Lulus**
+- E2E penuh 3x berturut-turut, desktop dan mobile, DB baru per run (ADR-021): 76 lulus, 2 dilewati. Yang dilewati: `/dev/math`, hanya ada di build development.
+- Setelah 3 run itu hanya ada tambahan assertion di `practice.spec.ts` dan `admin.spec.ts`; kedua file dijalankan ulang dan hijau.
+- Backend: gofmt, go vet, golangci-lint (0 isu), `go test -p 1 ./...`, dan `-race` semua paket.
+- Frontend: typecheck, lint (1 warning lama), Vitest 67, build produksi.
+- CSP: build produksi (image Docker) tanpa pelanggaran di konsol pada halaman yang dibuka `a11y.spec.ts`.
+- `database/upgrade/000006_ke_000007.sql` pada salinan DB v6 berisi data: versi 7, jumlah soal/attempt/jawaban/user tetap (773/146/766/174).
+- `govulncheck`: 0 kerentanan terpanggil. `pnpm audit --prod`: 1 low (katex), temuan lama, ditunda (ADR-022).
+
+**Catatan**
+- Satu rangkaian 3 run sebelumnya dihentikan: klik "Ulangi latihan" sebelum hydration diabaikan. Test kini menunggu; perilaku tombol di aplikasi tidak diubah.
+- Logout admin pernah gagal sekali di E2E awal dan tidak terulang; penyebab tidak diketahui.
+- `make` tidak tersedia di mesin ini; perintah setara dijalankan langsung.
+
+**Belum diverifikasi (pemilik)** - alur guru di HP nyata, video asli di subbab, pengelompokan ulang data lama.
+
+**Deploy** - backup dulu, lalu rilis migrasi, backend, dan frontend bersamaan (`docs/DEPLOY.md`). Rollback ke v6 menghilangkan judul/deskripsi bab, urutan subbab, dan pengaturan latihan.
+
+**`git diff --stat main...HEAD`** (sebelum commit entri ini)
+```text
+ AGENTS.md                                                         |    4 +-
+ README.md                                                         |    4 +-
+ backend/cmd/manage/seed_load.go                                   |   24 +-
+ backend/internal/admin/create_student.go                          |   56 ++
+ backend/internal/admin/handler.go                                 |   15 +-
+ backend/internal/admin/student.go                                 |   37 +-
+ backend/internal/auth/auth_test.go                                |   10 +-
+ backend/internal/auth/students.go                                 |   28 +
+ backend/internal/content/catalog_handler.go                       |  166 +++--
+ backend/internal/content/chapters_admin.go                        |   14 +-
+ backend/internal/content/chapters_read.go                         |   51 +-
+ backend/internal/content/chapters_state.go                        |    2 +-
+ backend/internal/content/chapters_write.go                        |   51 +-
+ backend/internal/content/questions_admin.go                       |   31 +-
+ backend/internal/content/questions_input.go                       |   16 +-
+ backend/internal/content/questions_read.go                        |    8 +-
+ backend/internal/content/questions_state.go                       |    6 +-
+ backend/internal/content/questions_write.go                       |    4 +-
+ backend/internal/content/subchapters_admin.go                     |  148 +++++
+ backend/internal/content/subchapters_state.go                     |  137 ++++
+ backend/internal/content/subchapters_write.go                     |  173 +++++
+ backend/internal/db/practice_schema_test.go                       |   19 +-
+ backend/internal/db/schema_test.go                                |    7 +-
+ backend/internal/db/sqlcdb/admin.sql.go                           |   43 +-
+ backend/internal/db/sqlcdb/catalog.sql.go                         |   94 ++-
+ backend/internal/db/sqlcdb/chapters.sql.go                        |  108 ++--
+ backend/internal/db/sqlcdb/models.go                              |   47 +-
+ backend/internal/db/sqlcdb/practice.sql.go                        |  169 ++++-
+ backend/internal/db/sqlcdb/progress.sql.go                        |  171 ++---
+ backend/internal/db/sqlcdb/questions.sql.go                       |  104 +--
+ backend/internal/db/sqlcdb/subchapters.sql.go                     |  295 +++++++++
+ backend/internal/db/subchapters_schema_test.go                    |  102 +++
+ backend/internal/practice/attempts.go                             |   21 +-
+ backend/internal/practice/progress.go                             |   78 ++-
+ backend/internal/practice/review.go                               |   19 +-
+ backend/internal/practice/start.go                                |   63 +-
+ backend/internal/practice/submit.go                               |   79 ++-
+ backend/internal/seed/fixtures.go                                 |   35 +-
+ backend/internal/seed/fixtures_grade7.go                          |   56 +-
+ backend/internal/seed/fixtures_grade8.go                          |   54 +-
+ backend/internal/seed/fixtures_grade9.go                          |   50 +-
+ backend/internal/seed/seed.go                                     |   45 +-
+ backend/internal/seed/seed_test.go                                |    4 +
+ backend/internal/server/admin_test.go                             |   11 +-
+ backend/internal/server/catalog_test.go                           |   66 +-
+ backend/internal/server/chapters_test.go                          |   48 +-
+ backend/internal/server/create_student_test.go                    |   61 ++
+ backend/internal/server/docs_test.go                              |    5 +-
+ backend/internal/server/practice_rules_test.go                    |  165 +++++
+ backend/internal/server/practice_test.go                          |   36 +-
+ backend/internal/server/premium_test.go                           |   16 +-
+ backend/internal/server/questions_test.go                         |   29 +-
+ backend/internal/server/security_test.go                          |   17 +-
+ backend/internal/server/subchapters_test.go                       |   79 +++
+ backend/internal/server/submit_test.go                            |   14 +-
+ backend/migrations/000007_chapters_subchapters.down.sql           |   45 ++
+ backend/migrations/000007_chapters_subchapters.up.sql             |   69 ++
+ backend/queries/admin.sql                                         |   13 +-
+ backend/queries/catalog.sql                                       |   29 +-
+ backend/queries/chapters.sql                                      |   17 +-
+ backend/queries/practice.sql                                      |   38 +-
+ backend/queries/progress.sql                                      |   64 +-
+ backend/queries/questions.sql                                     |   22 +-
+ backend/queries/subchapters.sql                                   |   55 ++
+ database/README.md                                                |    3 +-
+ database/rollback.sql                                             |   53 +-
+ database/schema.sql                                               |   78 ++-
+ database/upgrade/000006_ke_000007.sql                             |  103 +++
+ docs/ADMIN_GUIDE.md                                               |   26 +-
+ docs/DECISIONS.md                                                 |   36 ++
+ docs/PLAN-FASE-8.md                                               | 1185 +++++++++++++++++++++++++++++++++++
+ docs/PLAN.md                                                      |   32 +-
+ docs/PROGRESS.md                                                  |   39 ++
+ docs/api.md                                                       |   68 +-
+ frontend/src/app/(student)/belajar/bab/[chapterId]/page.tsx       |  144 ++---
+ frontend/src/app/(student)/belajar/kelas/[grade]/page.tsx         |    7 +-
+ frontend/src/app/(student)/belajar/subbab/[subchapterId]/page.tsx |  141 +++++
+ frontend/src/app/(student)/latihan/[attemptId]/hasil/page.tsx     |   12 +-
+ frontend/src/app/(student)/progres/page.tsx                       |   29 +-
+ frontend/src/app/admin/(panel)/siswa/baru/page.tsx                |   21 +
+ frontend/src/app/admin/(panel)/soal/baru/page.tsx                 |    4 +-
+ frontend/src/app/admin/(panel)/subbab/[id]/page.tsx               |   25 +
+ frontend/src/app/admin/(panel)/subbab/baru/page.tsx               |   26 +
+ frontend/src/components/admin/ChapterForm.tsx                     |   96 +--
+ frontend/src/components/admin/ChapterList.tsx                     |   10 +-
+ frontend/src/components/admin/ChapterRow.tsx                      |   47 +-
+ frontend/src/components/admin/Dashboard.tsx                       |    5 +-
+ frontend/src/components/admin/QuestionFields.tsx                  |   48 +-
+ frontend/src/components/admin/QuestionForm.tsx                    |   22 +-
+ frontend/src/components/admin/QuestionList.tsx                    |   78 ++-
+ frontend/src/components/admin/StudentCreateForm.tsx               |  129 ++++
+ frontend/src/components/admin/StudentDetail.tsx                   |   20 +-
+ frontend/src/components/admin/StudentHistory.tsx                  |   12 +-
+ frontend/src/components/admin/StudentList.tsx                     |    9 +-
+ frontend/src/components/admin/SubchapterForm.tsx                  |  210 +++++++
+ frontend/src/components/admin/SubchapterList.tsx                  |  149 +++++
+ frontend/src/components/admin/TemporaryPasswordDialog.tsx         |   37 ++
+ frontend/src/components/admin/shared.tsx                          |   20 +-
+ frontend/src/components/catalog/ChapterGrid.tsx                   |   23 +-
+ frontend/src/components/layout/AdminShell.tsx                     |    3 +-
+ frontend/src/components/layout/NavLink.tsx                        |    6 +-
+ frontend/src/components/layout/StudentShell.tsx                   |  129 ++--
+ frontend/src/components/layout/nav.test.tsx                       |   24 +
+ frontend/src/components/progress/ChapterProgressList.tsx          |   12 +-
+ frontend/src/components/quiz/QuizPlayer.tsx                       |   10 +-
+ frontend/src/components/quiz/ResultSummary.tsx                    |   40 +-
+ frontend/src/components/quiz/StartPracticeForm.tsx                |  103 ++-
+ frontend/src/components/ui/BackLink.tsx                           |   14 +
+ frontend/src/components/ui/index.ts                               |    1 +
+ frontend/src/lib/api/errors.ts                                    |    2 +
+ frontend/src/lib/api/practice.ts                                  |   20 +-
+ frontend/src/lib/validation/auth.ts                               |   12 +
+ frontend/src/lib/validation/content.ts                            |   27 +-
+ frontend/tests/e2e/a11y.spec.ts                                   |   17 +-
+ frontend/tests/e2e/admin.spec.ts                                  |   77 +--
+ frontend/tests/e2e/bugs.spec.ts                                   |    3 +-
+ frontend/tests/e2e/catalog.spec.ts                                |   19 +-
+ frontend/tests/e2e/chapter.spec.ts                                |   55 +-
+ frontend/tests/e2e/full-flow.spec.ts                              |  147 +++--
+ frontend/tests/e2e/layout.spec.ts                                 |   42 ++
+ frontend/tests/e2e/practice.helpers.ts                            |   41 +-
+ frontend/tests/e2e/practice.spec.ts                               |   70 ++-
+ frontend/tests/e2e/premium.spec.ts                                |   18 +-
+ frontend/tests/e2e/questions.spec.ts                              |    9 +-
+ frontend/tests/e2e/students.spec.ts                               |   59 +-
+ frontend/tests/e2e/subchapter-admin.spec.ts                       |   99 +++
+ frontend/tests/e2e/subchapter-student.spec.ts                     |   97 +++
+ tests/load/practice.js                                            |    5 +-
+ 128 files changed, 6196 insertions(+), 1459 deletions(-)
+```

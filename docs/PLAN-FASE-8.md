@@ -237,13 +237,13 @@ Semua ─► T-810 (regresi E2E & dokumentasi)
 | [x] T-801 | DB+Backend | Restrukturisasi Bab → Subbab: migrasi 000007, query, API admin bab/subbab/soal, API katalog, rename kontrak latihan/progres/statistik, seed | #1 #8 (+kolom #2 #7) | — |
 | [x] T-802 | Backend | Aturan latihan per subbab: waktu dari guru, default Bertahap, tampil/sembunyi kunci, larangan mengulang | #2 #3 #7 | T-801 |
 | [x] T-803 | Backend | Admin menambah siswa (`POST /admin/students`) | #9 | — |
-| [ ] T-804 | UI | Sidebar siswa + komponen `BackLink` + tombol kembali di halaman pilih bab | #4 #5 | — |
-| [ ] T-805 | UI | Admin: daftar & form bab, daftar subbab berurut di dalam bab | #1 #8 | T-801 |
-| [ ] T-806 | UI | Admin: form subbab + pengaturan latihan + tabel soal terhubung + alur tambah soal | #1 #2 #7 | T-805 |
-| [ ] T-807 | UI | Siswa: Kelas → Bab → Subbab, navigasi dalam bab, "Selesai bab", tombol kembali | #1 #6 | T-801, T-804 |
-| [ ] T-808 | UI | Siswa: mulai latihan (otomatis Bertahap, info waktu), hasil mode tampil/sembunyi, progres per subbab | #2 #3 #7 | T-802, T-807 |
-| [ ] T-809 | UI | Admin: halaman tambah siswa | #9 | T-803 |
-| [ ] T-810 | Test+Docs | Regresi E2E penuh, dokumentasi, ADR, penutupan fase | semua | T-801–T-809 |
+| [x] T-804 | UI | Sidebar siswa + komponen `BackLink` + tombol kembali di halaman pilih bab | #4 #5 | — |
+| [x] T-805 | UI | Admin: daftar & form bab, daftar subbab berurut di dalam bab | #1 #8 | T-801 |
+| [x] T-806 | UI | Admin: form subbab + pengaturan latihan + tabel soal terhubung + alur tambah soal | #1 #2 #7 | T-805 |
+| [x] T-807 | UI | Siswa: Kelas → Bab → Subbab, navigasi dalam bab, "Selesai bab", tombol kembali | #1 #6 | T-801, T-804 |
+| [x] T-808 | UI | Siswa: mulai latihan (otomatis Bertahap, info waktu), hasil mode tampil/sembunyi, progres per subbab | #2 #3 #7 | T-802, T-807 |
+| [x] T-809 | UI | Admin: halaman tambah siswa | #9 | T-803 |
+| [x] T-810 | Test+Docs | Regresi E2E penuh, dokumentasi, ADR, penutupan fase | semua | T-801–T-809 |
 
 ---
 
@@ -550,7 +550,7 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 
 ---
 
-### [ ] T-804 · UI · Sidebar siswa + `BackLink`
+### [x] T-804 · UI · Sidebar siswa + `BackLink`
 
 **Dependensi:** —  ·  **Kebutuhan:** #4, #5
 
@@ -570,22 +570,22 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 - `/belajar/kelas/[grade]`: `BackLink` "Kembali ke daftar kelas" → `/belajar`, diletakkan di atas judul.
 
 **Ekspektasi hasil saat testing:**
-- [ ] Vitest: `BackLink` merender `href` dan teks yang benar. `NavLink` dengan `also={["/latihan"]}` aktif di
+- [x] Vitest: `BackLink` merender `href` dan teks yang benar. `NavLink` dengan `also={["/latihan"]}` aktif di
       `/latihan/abc`.
-- [ ] Playwright desktop: di `/belajar`, `/progres`, `/akun`, sidebar terlihat, tautan aktif punya
+- [x] Playwright desktop: di `/belajar`, `/progres`, `/akun`, sidebar terlihat, tautan aktif punya
       `aria-current="page"`, dan mengeklik **Progres** membuka `/progres`. **Keluar** → `/masuk`.
-- [ ] Playwright mobile (360 px): sidebar tidak terlihat. **Menu** membuka laci, **Akun** → `/akun` lalu laci
+- [x] Playwright mobile (360 px): sidebar tidak terlihat. **Menu** membuka laci, **Akun** → `/akun` lalu laci
       tertutup. `documentElement.scrollWidth <= innerWidth`.
-- [ ] `/belajar/kelas/7` menampilkan "← Kembali ke daftar kelas" yang menuju `/belajar`.
-- [ ] axe: 0 pelanggaran *serious*/*critical* di `/belajar` dan `/progres`.
-- [ ] `layout.spec.ts`, `auth.spec.ts` tetap hijau. `make check` hijau.
+- [x] `/belajar/kelas/7` menampilkan "← Kembali ke daftar kelas" yang menuju `/belajar`.
+- [x] axe: 0 pelanggaran *serious*/*critical* di `/belajar` dan `/progres`.
+- [x] `layout.spec.ts`, `auth.spec.ts` tetap hijau. `make check` hijau.
 
 **Artefak:** `src/components/layout/{StudentShell,NavLink}.tsx`, `src/components/ui/BackLink.tsx`,
 `src/app/(student)/belajar/kelas/[grade]/page.tsx`, test Vitest, `tests/e2e/layout.spec.ts`
 
 ---
 
-### [ ] T-805 · UI · Admin: bab & daftar subbab berurut
+### [x] T-805 · UI · Admin: bab & daftar subbab berurut
 
 **Dependensi:** T-801  ·  **Kebutuhan:** #1, #8
 
@@ -614,22 +614,22 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
   menampilkan "Bab › Subbab".
 
 **Ekspektasi hasil saat testing (Playwright, admin dev + seed):**
-- [ ] Buat bab Kelas 9 "Uji Bab Fase 8" → mendarat di `/admin/bab/{id}` dengan bagian "Subbab di bab ini" kosong
+- [x] Buat bab Kelas 9 "Uji Bab Fase 8" → mendarat di `/admin/bab/{id}` dengan bagian "Subbab di bab ini" kosong
       dan tombol "Tambah Subbab".
-- [ ] Buat 3 subbab lewat API dari test. Reload → urutan 1.1, 1.2, 1.3. Naikkan subbab ke-3 dua kali → "Simpan
+- [x] Buat 3 subbab lewat API dari test. Reload → urutan 1.1, 1.2, 1.3. Naikkan subbab ke-3 dua kali → "Simpan
       urutan" → reload → urutan baru tetap.
-- [ ] Terbitkan bab tanpa subbab terbit → peringatan tampil. Terbitkan satu subbab → peringatan hilang.
-- [ ] Arsipkan subbab (konfirmasi) → hilang dari filter Aktif, muncul di filter Diarsipkan, dan Pulihkan berhasil.
-- [ ] Urutan bab di `/admin/bab` tetap bisa diubah (regresi T-303).
-- [ ] Mobile 360 px: semua aksi terjangkau tanpa scroll horizontal.
-- [ ] `admin.spec.ts` diperbarui dan hijau. `make check` hijau.
+- [x] Terbitkan bab tanpa subbab terbit → peringatan tampil. Terbitkan satu subbab → peringatan hilang.
+- [x] Arsipkan subbab (konfirmasi) → hilang dari filter Aktif, muncul di filter Diarsipkan, dan Pulihkan berhasil.
+- [x] Urutan bab di `/admin/bab` tetap bisa diubah (regresi T-303).
+- [x] Mobile 360 px: semua aksi terjangkau tanpa scroll horizontal.
+- [x] `admin.spec.ts` diperbarui dan hijau. `make check` hijau.
 
 **Artefak:** `src/components/admin/{ChapterList,ChapterRow,ChapterForm,SubchapterList,Dashboard,shared}.tsx`,
 `src/app/admin/(panel)/bab/**`, `src/lib/validation/content.ts`, `tests/e2e/admin.spec.ts`
 
 ---
 
-### [ ] T-806 · UI · Admin: form subbab, pengaturan latihan & tabel soal
+### [x] T-806 · UI · Admin: form subbab, pengaturan latihan & tabel soal
 
 **Dependensi:** T-805  ·  **Kebutuhan:** #1, #2, #7
 
@@ -673,18 +673,18 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
   `subchapter_id`). Kolom bab menampilkan "{bab} › {subbab}".
 
 **Ekspektasi hasil saat testing (Playwright):**
-- [ ] Dari `/admin/bab/{id}` → "Tambah Subbab" → isi judul, ringkasan LaTeX, waktu 15, hapus centang "Tampilkan
+- [x] Dari `/admin/bab/{id}` → "Tambah Subbab" → isi judul, ringkasan LaTeX, waktu 15, hapus centang "Tampilkan
       kunci" → Simpan draf → URL `/admin/subbab/{id}` dan tabel "Soal di subbab ini" kosong. Reload → waktu 15 dan
       checkbox tidak dicentang.
-- [ ] Petunjuk checkbox berubah saat dicentang/tidak dicentang.
-- [ ] Waktu 181 → pesan "isi 0–180 menit" dan tidak ada request terkirim.
-- [ ] "Tambah soal" → form soal dengan Subbab terisi → "Simpan & terbitkan" → kembali ke `/admin/subbab/{id}` dan
+- [x] Petunjuk checkbox berubah saat dicentang/tidak dicentang.
+- [x] Waktu 181 → pesan "isi 0–180 menit" dan tidak ada request terkirim.
+- [x] "Tambah soal" → form soal dengan Subbab terisi → "Simpan & terbitkan" → kembali ke `/admin/subbab/{id}` dan
       tabel menampilkan 1 baris "Terbit". Ulangi dengan "Simpan draf" → 2 baris.
-- [ ] Dari tabel: "Terbitkan" pada soal draf → badge Terbit. "Arsipkan" → pindah ke filter Diarsipkan.
-- [ ] `/admin/soal/baru?subbab={id}&kembali=//evil.com` → setelah simpan mendarat di `/admin/soal`.
-- [ ] `/admin/soal`: filter Bab lalu Subbab hanya menampilkan soal subbab tersebut. Reload → filter tetap.
-- [ ] Mobile 360 px: tabel menjadi kartu tanpa scroll horizontal.
-- [ ] `questions.spec.ts`, `bugs.spec.ts` (BUG-001), `premium.spec.ts` (checkbox "Subbab premium") diperbarui dan
+- [x] Dari tabel: "Terbitkan" pada soal draf → badge Terbit. "Arsipkan" → pindah ke filter Diarsipkan.
+- [x] `/admin/soal/baru?subbab={id}&kembali=//evil.com` → setelah simpan mendarat di `/admin/soal`.
+- [x] `/admin/soal`: filter Bab lalu Subbab hanya menampilkan soal subbab tersebut. Reload → filter tetap.
+- [x] Mobile 360 px: tabel menjadi kartu tanpa scroll horizontal.
+- [x] `questions.spec.ts`, `bugs.spec.ts` (BUG-001), `premium.spec.ts` (checkbox "Subbab premium") diperbarui dan
       hijau. `make check` hijau.
 
 **Artefak:** `src/app/admin/(panel)/subbab/**`,
@@ -693,7 +693,7 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 
 ---
 
-### [ ] T-807 · UI · Siswa: Kelas → Bab → Subbab
+### [x] T-807 · UI · Siswa: Kelas → Bab → Subbab
 
 **Dependensi:** T-801, T-804  ·  **Kebutuhan:** #1, #6
 
@@ -729,19 +729,19 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 - Tipe di `src/lib/api/practice.ts` dan katalog disesuaikan dengan kontrak baru.
 
 **Ekspektasi hasil saat testing (Playwright, `siswa7` + seed):**
-- [ ] `/belajar/kelas/7` → 1 kartu bab "Bilangan dan Aljabar" dengan "2 subbab". Tombol kembali → `/belajar`.
-- [ ] Buka bab → subbab urut *Bilangan Bulat*, *Bentuk Aljabar* (*Himpunan* yang draf tidak ada). "Kembali ke
+- [x] `/belajar/kelas/7` → 1 kartu bab "Bilangan dan Aljabar" dengan "2 subbab". Tombol kembali → `/belajar`.
+- [x] Buka bab → subbab urut *Bilangan Bulat*, *Bentuk Aljabar* (*Himpunan* yang draf tidak ada). "Kembali ke
       daftar bab" → `/belajar/kelas/7`.
-- [ ] "Mulai belajar" → *Bilangan Bulat* dengan "Subbab 1 dari 2", tanpa tautan sebelumnya, dan tautan "Bentuk
+- [x] "Mulai belajar" → *Bilangan Bulat* dengan "Subbab 1 dari 2", tanpa tautan sebelumnya, dan tautan "Bentuk
       Aljabar →".
-- [ ] Di *Bentuk Aljabar*: "← Bilangan Bulat" ada, "Selesai bab ✓" ada → klik → `/belajar/kelas/7`.
-- [ ] Kelas 8 (bab dengan 1 subbab): halaman subbab langsung menampilkan "Selesai bab ✓" → `/belajar/kelas/8`.
-- [ ] "Kembali ke bab Bilangan dan Aljabar" → halaman bab yang benar.
-- [ ] URL lama `/belajar/bab/{id subbab}` → dialihkan ke `/belajar/subbab/{id}`. URL bab draf → 404.
-- [ ] BUG-002 (regresi): video berhenti saat pindah antar-subbab.
-- [ ] Mobile 360 px: ketiga halaman tanpa scroll horizontal, dan tombol kembali/navigasi tingginya ≥ 44 px.
-- [ ] axe: 0 *serious*/*critical* di halaman bab dan subbab.
-- [ ] `catalog.spec.ts`, `chapter.spec.ts` (→ subbab), `bugs.spec.ts` (BUG-002), `a11y.spec.ts`, `layout.spec.ts`
+- [x] Di *Bentuk Aljabar*: "← Bilangan Bulat" ada, "Selesai bab ✓" ada → klik → `/belajar/kelas/7`.
+- [x] Kelas 8 (bab dengan 1 subbab): halaman subbab langsung menampilkan "Selesai bab ✓" → `/belajar/kelas/8`.
+- [x] "Kembali ke bab Bilangan dan Aljabar" → halaman bab yang benar.
+- [x] URL lama `/belajar/bab/{id subbab}` → dialihkan ke `/belajar/subbab/{id}`. URL bab draf → 404.
+- [x] BUG-002 (regresi): video berhenti saat pindah antar-subbab.
+- [x] Mobile 360 px: ketiga halaman tanpa scroll horizontal, dan tombol kembali/navigasi tingginya ≥ 44 px.
+- [x] axe: 0 *serious*/*critical* di halaman bab dan subbab.
+- [x] `catalog.spec.ts`, `chapter.spec.ts` (→ subbab), `bugs.spec.ts` (BUG-002), `a11y.spec.ts`, `layout.spec.ts`
       diperbarui dan hijau. `make check` hijau.
 
 **Artefak:** `src/app/(student)/belajar/{kelas,bab,subbab}/**`,
@@ -750,7 +750,7 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 
 ---
 
-### [ ] T-808 · UI · Siswa: latihan, hasil & progres
+### [x] T-808 · UI · Siswa: latihan, hasil & progres
 
 **Dependensi:** T-802, T-807  ·  **Kebutuhan:** #2, #3, #7
 
@@ -786,23 +786,23 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 - `src/lib/api/errors.ts`: `friendlyMessage` untuk kode baru (§3.4).
 
 **Ekspektasi hasil saat testing (Playwright):**
-- [ ] Halaman subbab tidak punya radio "Bertahap" maupun checkbox "Pakai timer". Teks "Mode: Bertahap" dan "Tanpa
+- [x] Halaman subbab tidak punya radio "Bertahap" maupun checkbox "Pakai timer". Teks "Mode: Bertahap" dan "Tanpa
       batas waktu" (subbab waktu 0) tampil.
-- [ ] Subbab *Teorema Pythagoras* (seed, 10 menit) → "Waktu: 10 menit". Player menampilkan timer. `page.clock`
+- [x] Subbab *Teorema Pythagoras* (seed, 10 menit) → "Waktu: 10 menit". Player menampilkan timer. `page.clock`
       dimajukan 10 menit → submit otomatis → halaman hasil.
-- [ ] Mode sembunyi (*Bentuk Aljabar*):
+- [x] Mode sembunyi (*Bentuk Aljabar*):
   - Jawab 2 benar, 1 salah, sisanya kosong → hasil menampilkan "Benar 2 · Salah {total−2}", tidak ada teks
     "Jawabanmu", "Kunci", maupun filter pembahasan.
   - "Ulangi latihan" → attempt baru. Ulangi sekali lagi → tetap bisa.
-- [ ] Mode tampil (subbab lain):
+- [x] Mode tampil (subbab lain):
   - Submit → pembahasan tampil seperti T-506 dan tidak ada tombol "Ulangi latihan".
   - Kembali ke subbab → kartu "Kamu sudah mengerjakan latihan ini" dengan tautan ke hasil yang sama, tanpa tombol
     "Mulai Latihan".
   - `page.request.post('/api/v1/attempts')` → `409`.
-- [ ] `/progres`: subbab mode tampil dengan skor < 70 di "Perlu diulang" menampilkan "Lihat pembahasan". Subbab
+- [x] `/progres`: subbab mode tampil dengan skor < 70 di "Perlu diulang" menampilkan "Lihat pembahasan". Subbab
       mode sembunyi menampilkan "Latihan lagi".
-- [ ] Mobile 360 px: kartu hasil dan form mulai tanpa scroll horizontal.
-- [ ] `practice.spec.ts` + `practice.helpers.ts` (helper `seedSubchapter` membuat bab + subbab dengan opsi
+- [x] Mobile 360 px: kartu hasil dan form mulai tanpa scroll horizontal.
+- [x] `practice.spec.ts` + `practice.helpers.ts` (helper `seedSubchapter` membuat bab + subbab dengan opsi
       `revealAnswers`/`timeLimitMinutes`) diperbarui dan hijau. `make check` hijau.
 
 **Artefak:** `src/components/quiz/{StartPracticeForm,ResultSummary,ReviewList,QuizPlayer}.tsx`,
@@ -811,7 +811,7 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 
 ---
 
-### [ ] T-809 · UI · Admin: tambah siswa
+### [x] T-809 · UI · Admin: tambah siswa
 
 **Dependensi:** T-803  ·  **Kebutuhan:** #9
 
@@ -832,21 +832,21 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 - Error: `EMAIL_TAKEN` → di bawah field email "Email sudah terdaftar." `VALIDATION_ERROR` → dipetakan ke field.
 
 **Ekspektasi hasil saat testing (Playwright):**
-- [ ] Admin menambah siswa (email unik, Kelas 8, kata sandi kosong, persetujuan dicentang) → modal menampilkan kata
+- [x] Admin menambah siswa (email unik, Kelas 8, kata sandi kosong, persetujuan dicentang) → modal menampilkan kata
       sandi 12 karakter. Tutup modal → kata sandi tidak bisa ditampilkan lagi.
-- [ ] Context browser baru: login siswa baru dengan kata sandi itu → `/belajar` dengan badge "Kelas 8" di sidebar.
-- [ ] Email yang sama → error di bawah field email.
-- [ ] Persetujuan tidak dicentang → pesan validasi dan **tidak ada** request terkirim (`page.on('request')`).
-- [ ] Dengan kata sandi diisi admin → tanpa modal, langsung ke detail siswa. Siswa bisa login dengan kata sandi itu.
-- [ ] Mobile 360 px tanpa scroll horizontal.
-- [ ] `students.spec.ts` diperbarui dan hijau. `make check` hijau.
+- [x] Context browser baru: login siswa baru dengan kata sandi itu → `/belajar` dengan badge "Kelas 8" di sidebar.
+- [x] Email yang sama → error di bawah field email.
+- [x] Persetujuan tidak dicentang → pesan validasi dan **tidak ada** request terkirim (`page.on('request')`).
+- [x] Dengan kata sandi diisi admin → tanpa modal, langsung ke detail siswa. Siswa bisa login dengan kata sandi itu.
+- [x] Mobile 360 px tanpa scroll horizontal.
+- [x] `students.spec.ts` diperbarui dan hijau. `make check` hijau.
 
 **Artefak:** `src/app/admin/(panel)/siswa/baru/page.tsx`, `src/components/admin/{StudentCreateForm,StudentList}.tsx`,
 `src/lib/validation/*`, `tests/e2e/students.spec.ts`
 
 ---
 
-### [ ] T-810 · Test+Docs · Regresi E2E & penutupan fase
+### [x] T-810 · Test+Docs · Regresi E2E & penutupan fase
 
 **Dependensi:** T-801 s.d. T-809
 
@@ -878,12 +878,12 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 - Centang semua checklist di §6 dokumen ini.
 
 **Ekspektasi hasil saat testing:**
-- [ ] `make e2e-reset && make e2e` hijau **3× berturut-turut** di `chromium-desktop` dan `mobile`.
-- [ ] `make check` hijau. `govulncheck` dan `pnpm audit --prod` tanpa temuan baru.
-- [ ] `database/upgrade/000006_ke_000007.sql` berhasil dijalankan pada salinan DB v6 berisi data, dan
+- [x] `make e2e-reset && make e2e` hijau **3× berturut-turut** di `chromium-desktop` dan `mobile`.
+- [x] `make check` hijau. `govulncheck` dan `pnpm audit --prod` tanpa temuan baru.
+- [x] `database/upgrade/000006_ke_000007.sql` berhasil dijalankan pada salinan DB v6 berisi data, dan
       `make migrate-status` menunjukkan versi 7.
-- [ ] Build produksi dijelajahi tanpa pelanggaran CSP di konsol (halaman baru).
-- [ ] `git diff --stat main...HEAD` dilampirkan di `docs/PROGRESS.md`.
+- [x] Build produksi dijelajahi tanpa pelanggaran CSP di konsol (halaman baru).
+- [x] `git diff --stat main...HEAD` dilampirkan di `docs/PROGRESS.md`.
 - [ ] **Cek manual pemilik** (dicatat, tidak dicentang agent): alur guru lengkap di HP nyata, video asli di subbab,
       dan pengelompokan ulang data lama.
 
