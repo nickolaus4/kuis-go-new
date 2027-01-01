@@ -29,6 +29,8 @@ test("kelola bab dan subbab: buat, urutkan, terbitkan, arsip, pulihkan", async (
   await box(page, "Judul").fill(title);
   await page.getByRole("button", { name: "Simpan draf" }).click();
   await expect(page).toHaveURL(/\/admin\/bab\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: "Subbab di bab ini" })).toBeVisible();
+  await expect(page.getByText("Tidak ada subbab")).toBeVisible();
   await expect(page.getByRole("link", { name: "Tambah Subbab" })).toBeVisible();
   const chapterId = page.url().split("/").pop()!;
 

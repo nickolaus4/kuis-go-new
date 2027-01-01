@@ -152,8 +152,10 @@ test("kunci ditampilkan: pembahasan dan hanya sekali kerja", async ({ page }) =>
   const items = page.getByRole("main").locator("details");
   await expect(items.first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Ulangi latihan" })).toHaveCount(0);
+  const result = new URL(page.url()).pathname;
   await page.goto(`/belajar/subbab/${shown.id}`);
   await expect(page.getByText("Kamu sudah mengerjakan latihan ini")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Lihat hasil & pembahasan" })).toHaveAttribute("href", result);
   await expect(page.getByRole("button", { name: "Mulai Latihan" })).toHaveCount(0);
   const again = await page.request.post("/api/v1/attempts", { data: { subchapter_id: shown.id } });
   expect(again.status()).toBe(409);
