@@ -8,6 +8,7 @@ const PNG = Buffer.from(
   "base64",
 );
 const CHAPTER = "Teorema Pythagoras";
+const select = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true });
 
 const box = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -17,7 +18,7 @@ test.beforeEach(async ({ page }) => {
     data: { email: "admin@mathsmp.test", password: "AdminDev123!", portal: "admin" },
   });
   await page.goto("/admin/soal/baru");
-  await page.getByRole("combobox", { name: "Bab" }).selectOption({ label: CHAPTER });
+  await select(page, "Subbab").selectOption({ label: CHAPTER });
   await page.getByRole("combobox", { name: "Tingkat" }).selectOption("HOTS");
 });
 
@@ -61,8 +62,10 @@ test("buat soal bergambar, kunci, terbit, filter", async ({ page }) => {
 
   await page.getByRole("combobox", { name: "Tingkat" }).selectOption("HOTS");
   await expect(page).toHaveURL(/difficulty=HOTS/);
-  await page.getByRole("combobox", { name: "Bab" }).selectOption({ label: CHAPTER });
+  await select(page, "Bab").selectOption({ label: "Geometri" });
   await expect(page).toHaveURL(/chapter_id=/);
+  await select(page, "Subbab").selectOption({ label: CHAPTER });
+  await expect(page).toHaveURL(/subchapter_id=/);
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Tingkat" })).toHaveValue("HOTS");
   await expect(row).toBeVisible();
@@ -107,7 +110,7 @@ test("batas opsi, buat beruntun, validasi gambar", async ({ page }) => {
   await button(page, "Simpan & buat soal baru").click();
   await expect(box(page, "Teks soal")).toHaveValue("");
   await expect(page.getByRole("combobox", { name: "Tingkat" })).toHaveValue("HOTS");
-  await expect(page.getByRole("combobox", { name: "Bab" })).not.toHaveValue("");
+  await expect(select(page, "Subbab")).not.toHaveValue("");
 });
 
 test("pratinjau langsung, error rumus, toolbar", async ({ page, isMobile }) => {

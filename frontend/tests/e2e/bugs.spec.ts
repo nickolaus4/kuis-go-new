@@ -30,7 +30,8 @@ test("BUG-001: cari soal admin menyaring daftar saat mengetik", async ({ page })
 test("BUG-002: video berhenti saat pindah bab", async ({ page }) => {
   await login(page, "siswa7@mathsmp.test", "SiswaDev123");
   await page.goto("/belajar/kelas/7");
-  await page.getByRole("link").filter({ hasText: /Bilangan Bulat/ }).click();
+  await page.getByRole("link").filter({ hasText: "Bilangan dan Aljabar" }).click();
+  await page.getByRole("main").getByRole("link", { name: /1\.1 Bilangan Bulat/ }).click();
   await page.getByRole("button", { name: /Putar video/ }).click();
   await expect(page.locator("iframe")).toHaveCount(1);
 

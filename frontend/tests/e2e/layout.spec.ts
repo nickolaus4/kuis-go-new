@@ -19,6 +19,9 @@ test("panel admin pas di 360 px & 1280 px tanpa error konsol", async ({ page }) 
       "/admin/bab",
       "/admin/bab/baru",
       `/admin/bab/${chapters[0].id}`,
+      "/admin/subbab/baru",
+      `/admin/subbab/${questions[0].subchapter_id}`,
+      "/admin/siswa/baru",
       "/admin/soal",
       "/admin/soal/baru",
       `/admin/soal/${questions[0].id}`,
@@ -63,6 +66,13 @@ test("halaman publik & siswa pas di 360 px dengan target sentuh 44 px", async ({
     .first()
     .getAttribute("href");
   await check(chapter!);
+  const subchapter = await page
+    .getByRole("main")
+    .getByRole("listitem")
+    .getByRole("link")
+    .first()
+    .getAttribute("href");
+  await check(subchapter!);
   await page.getByRole("button", { name: "Mulai Latihan" }).click();
   await page.waitForURL(/\/latihan\//);
   const attempt = new URL(page.url()).pathname;
@@ -81,6 +91,10 @@ test("sidebar siswa di desktop, laci di HP", async ({ page }) => {
   await expect(sidebar.getByRole("link", { name: "Belajar" })).toHaveAttribute("aria-current", "page");
   await sidebar.getByRole("link", { name: "Progres" }).click();
   await expect(page).toHaveURL(/\/progres$/);
+  for (const name of ["Progres", "Akun"]) {
+    await sidebar.getByRole("link", { name }).click();
+    await expect(sidebar.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+  }
   await page.goto("/belajar/kelas/7");
   await page.getByRole("link", { name: /Kembali ke daftar kelas/ }).click();
   await expect(page).toHaveURL(/\/belajar$/);
@@ -95,4 +109,8 @@ test("sidebar siswa di desktop, laci di HP", async ({ page }) => {
   await page.getByRole("link", { name: "Akun" }).click();
   await expect(page).toHaveURL(/\/akun$/);
   await expect(menu).toHaveAttribute("aria-expanded", "false");
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await expect(page).toHaveURL(/\/masuk$/);
 });

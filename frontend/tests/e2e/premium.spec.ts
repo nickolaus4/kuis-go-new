@@ -1,18 +1,18 @@
 // Butuh stack berjalan + data `manage seed dev`. Jalankan dengan --workers=1.
 import { expect, test } from "./fixtures";
-import { admin, newStudent, seedChapter, start } from "./practice.helpers";
+import { newStudent, seedSubchapter, start } from "./practice.helpers";
 
 test("bab premium terkunci, dibuka admin, lalu dicabut", async ({ page, browser }) => {
   const title = `Bab Premium ${Date.now()}`;
   const staff = await (await browser.newContext()).newPage();
-  const chapterId = await seedChapter(staff, title);
-  await admin(staff);
+  const sub = await seedSubchapter(staff, title);
 
   // Toggle di form bab tersimpan dan tampil di daftar.
-  await staff.goto(`/admin/bab/${chapterId}`);
-  await staff.getByRole("checkbox", { name: "Bab premium" }).check();
+  await staff.goto(`/admin/subbab/${sub.id}`);
+  await staff.getByRole("checkbox", { name: "Subbab premium" }).check();
   await staff.getByRole("button", { name: "Simpan", exact: true }).click();
-  await expect(staff).toHaveURL(/\/admin\/bab\?kelas=9/);
+  await expect(staff.getByText("Subbab disimpan")).toBeVisible();
+  await staff.goto(`/admin/bab/${sub.chapterId}`);
   await expect(staff.getByRole("paragraph").filter({ hasText: title })).toContainText("Premium");
 
   await newStudent(page);
@@ -20,7 +20,7 @@ test("bab premium terkunci, dibuka admin, lalu dicabut", async ({ page, browser 
 
   await page.goto("/belajar/kelas/9");
   await expect(page.getByRole("link").filter({ hasText: title })).toContainText("🔒 Premium");
-  await page.goto(`/belajar/bab/${chapterId}`);
+  await page.goto(`/belajar/subbab/${sub.id}`);
   await expect(page.getByRole("link", { name: "Buka akses Premium" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mulai Latihan" })).toHaveCount(0);
 
@@ -33,13 +33,13 @@ test("bab premium terkunci, dibuka admin, lalu dicabut", async ({ page, browser 
   // Saat streaming, salinan di <div hidden> sempat ada; tunggu sampai tinggal satu.
   await expect(page.getByTestId("premium-status")).toHaveCount(1);
   await expect(page.getByTestId("premium-status")).toHaveText(status);
-  await start(page, chapterId, 5);
+  await start(page, sub.id, 5);
 
   await staff.getByRole("button", { name: "Cabut" }).click();
   await staff.getByRole("button", { name: "Ya, cabut" }).click();
   await expect(staff.getByText("Dicabut")).toBeVisible();
 
-  await page.goto(`/belajar/bab/${chapterId}`);
+  await page.goto(`/belajar/subbab/${sub.id}`);
   await expect(page.getByRole("link", { name: "Buka akses Premium" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mulai Latihan" })).toHaveCount(0);
 });

@@ -31,22 +31,36 @@ export async function newStudent(page: Page) {
   );
 }
 
-/** Bab terbit berisi 6 soal; kunci selalu opsi "benar". */
-export async function seedChapter(page: Page, title: string) {
+/** Bab + subbab terbit berisi 6 soal; kunci selalu opsi "benar". */
+export async function seedSubchapter(
+  page: Page,
+  title: string,
+  { revealAnswers = false, timeLimitMinutes = 0 } = {},
+) {
   await admin(page);
-  const { id } = await data<{ id: string }>(
-    await page.request.post("/api/v1/admin/chapters", {
-      data: { grade_id: 9, title, summary_md: "Ringkasan bab uji untuk latihan." },
-    }),
-  );
   const publish = async (path: string) =>
     data(await page.request.patch(`${path}/publish`, { data: { is_published: true } }));
-  await publish(`/api/v1/admin/chapters/${id}`);
+  const { id: chapterId } = await data<{ id: string }>(
+    await page.request.post("/api/v1/admin/chapters", { data: { grade_id: 9, title } }),
+  );
+  const { id } = await data<{ id: string }>(
+    await page.request.post("/api/v1/admin/subchapters", {
+      data: {
+        chapter_id: chapterId,
+        title: `${title} sub`,
+        summary_md: "Ringkasan subbab uji untuk latihan.",
+        reveal_answers: revealAnswers,
+        practice_time_limit_minutes: timeLimitMinutes,
+      },
+    }),
+  );
+  await publish(`/api/v1/admin/chapters/${chapterId}`);
+  await publish(`/api/v1/admin/subchapters/${id}`);
   for (let n = 1; n <= 6; n++) {
     const question = await data<{ id: string }>(
       await page.request.post("/api/v1/admin/questions", {
         data: {
-          chapter_id: id,
+          subchapter_id: id,
           difficulty: "EASY",
           question_md: `Soal uji ${n}: $$${LONG}$$`,
           explanation_md: "Karena $x^2$.",
@@ -59,18 +73,16 @@ export async function seedChapter(page: Page, title: string) {
     );
     await publish(`/api/v1/admin/questions/${question.id}`);
   }
-  return id;
+  return { chapterId, id };
 }
 
-export async function start(page: Page, chapterId: string, size: number, timed = false) {
-  await page.goto(`/belajar/bab/${chapterId}`);
+export async function start(page: Page, subchapterId: string, size: number) {
+  await page.goto(`/belajar/subbab/${subchapterId}`);
   await page.getByRole("combobox", { name: /Jumlah soal/ }).selectOption(String(size));
-  if (timed) await page.getByRole("checkbox", { name: /Pakai timer/ }).check();
   await page.getByRole("button", { name: "Mulai Latihan" }).click();
   await expect(page.getByText(`Soal 1 dari ${size}`)).toBeVisible();
   return page.url();
 }
-
 export const option = (page: Page, text: string) =>
   page.getByRole("radio", { name: new RegExp(text) });
 
@@ -78,6 +90,8 @@ export const jump = (page: Page, n: number) =>
   page.getByRole("button", { name: new RegExp(`^Soal ${n}(,|$)`) }).click();
 
 export async function answer(page: Page, n: number, text = "benar") {
+  // Klik nomor soal sebelum hydration diabaikan.
+  await page.waitForLoadState("networkidle");
   await jump(page, n);
   await option(page, text).check();
   await expect(page.getByText("Tersimpan")).toBeVisible();

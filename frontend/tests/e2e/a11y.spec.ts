@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { admin, answer, newStudent, seedChapter, start, submit } from "./practice.helpers";
+import { admin, answer, newStudent, seedSubchapter, start, submit } from "./practice.helpers";
 
 async function check(page: Page, path?: string) {
   if (path) await page.goto(path);
@@ -22,19 +22,26 @@ test("halaman utama: axe bersih dan tanpa pelanggaran CSP", async ({ page, brows
     if (m.text().includes("Content Security Policy")) csp.push(m.text());
   });
   const staff = await (await browser.newContext()).newPage();
-  const chapterId = await seedChapter(staff, `Bab A11y ${Date.now()}`);
+  const sub = await seedSubchapter(staff, `Bab A11y ${Date.now()}`);
 
   for (const path of ["/", "/masuk", "/daftar"]) await check(page, path);
   await newStudent(page);
+  await check(page, "/belajar");
   await check(page, "/belajar/kelas/9");
-  await check(page, `/belajar/bab/${chapterId}`);
-  await start(page, chapterId, 5);
+  await check(page, `/belajar/bab/${sub.chapterId}`);
+  await check(page, `/belajar/subbab/${sub.id}`);
+  await start(page, sub.id, 5);
   await check(page);
   await answer(page, 1);
   await submit(page);
   await check(page);
   await check(page, "/progres");
   await admin(staff);
-  await check(staff, "/admin/soal/baru");
+  staff.on("console", (m) => {
+    if (m.text().includes("Content Security Policy")) csp.push(m.text());
+  });
+  for (const path of ["/admin/soal/baru", `/admin/bab/${sub.chapterId}`, `/admin/subbab/${sub.id}`, "/admin/siswa/baru"]) {
+    await check(staff, path);
+  }
   expect(csp).toEqual([]);
 });

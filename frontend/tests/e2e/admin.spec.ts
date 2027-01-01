@@ -23,61 +23,44 @@ test("persamaan panjang tidak melebarkan halaman", async ({ page }) => {
   expect(await noScrollX(page)).toBe(true);
 });
 
-test("kelola bab: buat, terbitkan, urutkan, arsip, pulihkan", async ({ page }) => {
+test("kelola bab dan subbab: buat, urutkan, terbitkan, arsip, pulihkan", async ({ page }) => {
   const title = `Uji Bab ${Date.now()}`;
-  const row = page.getByRole("listitem").filter({ hasText: title });
-  // Dua bab pembantu agar bab uji bisa naik dua kali.
-  for (const n of [1, 2]) {
-    await page.request.post("/api/v1/admin/chapters", {
-      data: { grade_id: 9, title: `Pembantu ${n} ${Date.now()}`, summary_md: "" },
-    });
-  }
-
   await page.goto("/admin/bab/baru?kelas=9");
-  await page.getByLabel("Judul").fill(title);
-  const video = page.getByLabel("Link atau ID video YouTube").filter({ visible: true });
-  await video.fill("https://vimeo.com/1");
-  await expect(page.getByText("Link atau ID video YouTube tidak valid")).toBeVisible();
+  await box(page, "Judul").fill(title);
   await page.getByRole("button", { name: "Simpan draf" }).click();
-  await expect(page).toHaveURL(/\/admin\/bab\/baru/);
-  await video.fill("https://youtu.be/dQw4w9WgXcQ");
-  await expect(page.getByText("ID terdeteksi: dQw4w9WgXcQ")).toBeVisible();
-  await page.getByRole("button", { name: "Simpan draf" }).click();
-  await expect(page).toHaveURL(/kelas=9/);
-  await expect(row).toContainText("Draf");
-  await expect(page.getByRole("listitem").last()).toContainText(title);
+  await expect(page).toHaveURL(/\/admin\/bab\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("link", { name: "Tambah Subbab" })).toBeVisible();
+  const chapterId = page.url().split("/").pop()!;
 
-  // Ringkasan pendek tidak bisa terbit.
-  await row.getByRole("button", { name: "Terbitkan" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Syarat terbit" })).toBeVisible();
-
-  await row.getByRole("link", { name: "Edit" }).click();
-  await expect(video).toHaveValue("dQw4w9WgXcQ");
-  await box(page, "Ringkasan konsep").fill("Ringkasan uji yang cukup panjang.");
-  await page.getByRole("button", { name: "Simpan draf" }).click();
-  await row.getByRole("button", { name: "Terbitkan" }).click();
-  await expect(row.getByText("Terbit", { exact: true })).toBeVisible();
-  await row.getByRole("button", { name: "Batalkan terbit" }).click();
-  await expect(row.getByText("Draf", { exact: true })).toBeVisible();
-
-  const position = async () =>
-    (await page.getByRole("listitem").allInnerTexts()).findIndex((t) => t.includes(title));
-  const before = await position();
-  const up = page.getByRole("button", { name: `Naikkan ${title}`, exact: true });
+  for (const n of [1, 2, 3]) {
+    const res = await page.request.post("/api/v1/admin/subchapters", {
+      data: { chapter_id: chapterId, title: `Sub ${n}`, summary_md: "Ringkasan uji yang cukup panjang." },
+    });
+    expect(res.status()).toBe(201);
+  }
+  await page.reload();
+  const row = page.getByRole("listitem").filter({ hasText: "Sub 3" });
+  const up = page.getByRole("button", { name: "Naikkan Sub 3", exact: true });
   await up.click();
   await up.click();
   await page.getByRole("button", { name: "Simpan urutan" }).click();
   await expect(page.getByText("Urutan disimpan")).toBeVisible();
   await page.reload();
-  await expect(row.first()).toBeVisible();
-  expect(await position()).toBe(before - 2);
+  await expect(page.getByRole("listitem").filter({ hasText: /Sub \d/ }).first()).toContainText("Sub 3");
+
+  await page.getByRole("button", { name: "Simpan & terbitkan" }).click();
+  const warning = page.getByText("Bab ini belum tampil ke siswa");
+  await expect(warning).toBeVisible();
+  await row.getByRole("button", { name: "Terbitkan" }).click();
+  await expect(warning).toBeHidden();
   expect(await noScrollX(page)).toBe(true);
 
-  const own = row;
-  await own.getByRole("button", { name: "Arsipkan" }).click();
+  await row.getByRole("button", { name: "Arsipkan" }).click();
   await page.getByRole("button", { name: "Ya, arsipkan" }).click();
-  await expect(own).toHaveCount(0);
-  await page.getByRole("combobox", { name: "Status" }).selectOption("archived");
-  await own.getByRole("button", { name: "Pulihkan" }).click();
-  await expect(own).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Status subbab" }).selectOption("archived");
+  await row.getByRole("button", { name: "Pulihkan" }).click();
+  await expect(row).toHaveCount(0);
+
+  expect((await page.request.delete(`/api/v1/admin/chapters/${chapterId}`)).status()).toBe(204);
 });
