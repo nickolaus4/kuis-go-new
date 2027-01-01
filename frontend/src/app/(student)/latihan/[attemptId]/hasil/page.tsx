@@ -24,20 +24,20 @@ export default async function ResultPage({ params }: PageProps<"/latihan/[attemp
     serverFetch<Review>(`${path}/review`),
     serverFetch<Progress>("/me/progress"),
   ]);
-  const best = progress.chapters.find((c) => c.chapter_id === review.chapter.id)?.best_score;
+  const best = progress.subchapters.find((c) => c.subchapter_id === review.subchapter.id)?.best_score;
 
   return (
     <div className="min-w-0 space-y-6">
       <h1 className="text-3xl font-extrabold tracking-tight break-words text-primary-700">
-        Hasil: {review.chapter.title}
+        Hasil: {review.subchapter.title}
       </h1>
-      <ResultSummary review={review} bestScore={best} timed={attempt.time_limit_seconds !== null} />
-      {review.chapter.youtube_video_id && (
-        <Link href={`/belajar/bab/${review.chapter.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
+      <ResultSummary review={review} bestScore={best} />
+      {review.subchapter.youtube_video_id && (
+        <Link href={`/belajar/subbab/${review.subchapter.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
           Tonton ulang video materi
         </Link>
       )}
-      <ReviewList key={attempt.id} items={review.items} />
+      {review.answers_revealed && <ReviewList key={attempt.id} items={review.items} />}
     </div>
   );
 }

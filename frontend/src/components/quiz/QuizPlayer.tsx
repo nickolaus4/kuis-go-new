@@ -92,7 +92,7 @@ export function QuizPlayer({ attempt }: { attempt: Attempt }) {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-xl font-extrabold break-words text-primary-700">
-            {attempt.chapter.title}
+            {attempt.subchapter.title}
           </h1>
           <p>
             Soal {index + 1} dari {questions.length}

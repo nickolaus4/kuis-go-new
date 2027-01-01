@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Progres" };
 export const instant = false;
 
 export default async function ProgressPage() {
-  const [user, { summary, chapters, needs_review, not_started }, history] = await Promise.all([
+  const [user, { summary, subchapters, needs_review, not_started }, history] = await Promise.all([
     requireUser(),
     serverFetch<Progress>("/me/progress"),
     // ponytail: 20 terbaru (satu halaman default); tambah Pagination bila siswa butuh lebih.
@@ -28,13 +28,13 @@ export default async function ProgressPage() {
   return (
     <div className="min-w-0 space-y-6">
       <h1 className="section-title text-3xl">Progres</h1>
-      {chapters.length === 0 ? (
+      {subchapters.length === 0 ? (
         <EmptyState
           title="Belum ada latihan"
-          description={`Mulai dari bab pertama${user.grade_level ? ` Kelas ${user.grade_level}` : ""}.`}
+          description={`Mulai dari subbab pertama${user.grade_level ? ` Kelas ${user.grade_level}` : ""}.`}
           action={
             <Link
-              href={not_started[0] ? `/belajar/bab/${not_started[0].chapter_id}` : "/belajar"}
+              href={not_started[0] ? `/belajar/subbab/${not_started[0].subchapter_id}` : "/belajar"}
               className={buttonClasses()}
             >
               Mulai belajar
@@ -58,12 +58,15 @@ export default async function ProgressPage() {
           </h2>
           <ul className="space-y-2">
             {needs_review.map((c) => (
-              <li key={c.chapter_id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-slate-200 bg-card p-3 shadow-card">
+              <li key={c.subchapter_id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-slate-200 bg-card p-3 shadow-card">
                 <span className="min-w-0 break-words">
-                  {c.chapter_title} (skor terakhir {c.last_score})
+                  {c.chapter_title} › {c.subchapter_title} (skor terakhir {c.last_score})
                 </span>
-                <Link href={`/belajar/bab/${c.chapter_id}`} className={buttonClasses("secondary")}>
-                  Latihan lagi
+                <Link
+                  href={c.can_retry ? `/belajar/subbab/${c.subchapter_id}` : `/latihan/${c.last_attempt_id}/hasil`}
+                  className={buttonClasses("secondary")}
+                >
+                  {c.can_retry ? "Latihan lagi" : "Lihat pembahasan"}
                 </Link>
               </li>
             ))}
@@ -77,16 +80,16 @@ export default async function ProgressPage() {
           </h2>
           <ul className="list-disc pl-5">
             {not_started.map((c) => (
-              <li key={c.chapter_id}>
-                <Link href={`/belajar/bab/${c.chapter_id}`} className="inline-block py-2.5 break-words underline">
-                  {c.title}
+              <li key={c.subchapter_id}>
+                <Link href={`/belajar/subbab/${c.subchapter_id}`} className="inline-block py-2.5 break-words underline">
+                  {c.chapter_title} › {c.title}
                 </Link>
               </li>
             ))}
           </ul>
         </section>
       )}
-      {chapters.length > 0 && <ChapterProgressList chapters={chapters} />}
+      {subchapters.length > 0 && <ChapterProgressList chapters={subchapters} />}
       {history.length > 0 && (
         <section aria-labelledby="history" className="space-y-3">
           <h2 id="history" className="text-xl font-bold">
@@ -96,7 +99,7 @@ export default async function ProgressPage() {
             {history.map((a) => (
               <li key={a.id}>
                 <Link href={`/latihan/${a.id}/hasil`} className="inline-block py-2.5 break-words underline">
-                  {a.chapter_title} · skor {a.score} ({a.correct_count}/{a.total_questions}) ·{" "}
+                  {a.chapter_title} › {a.subchapter_title} · skor {a.score} ({a.correct_count}/{a.total_questions}) ·{" "}
                   {formatDateTime(a.completed_at)}
                 </Link>
               </li>

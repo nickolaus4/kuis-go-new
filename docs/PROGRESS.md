@@ -446,3 +446,9 @@ Host Windows tanpa `make`: perintah setara dijalankan lewat Docker Compose, kont
 **Lulus** - typecheck, lint (1 warning lama), Vitest 67, next build.
 
 **Belum dikerjakan** - pembaruan admin/questions/bugs/premium spec dan Playwright (dikerjakan bersama T-810 setelah DB dev dimigrasi).
+
+## 2027-01-01 - T-807/T-808/T-809 - UI siswa dan tambah siswa
+
+**Lulus** - typecheck, lint (1 warning lama), Vitest 67, next build.
+
+**Belum diverifikasi** - Playwright; spec E2E belum diperbarui.

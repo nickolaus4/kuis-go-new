@@ -17,7 +17,8 @@ export default async function GradePage({ params }: PageProps<"/belajar/kelas/[g
     serverFetch<CatalogChapter[]>(`/grades/${grade}/chapters`),
     serverFetch<Progress>("/me/progress"),
   ]);
-  const bestScores = Object.fromEntries(progress.chapters.map((c) => [c.chapter_id, c.best_score]));
+  const attempted: Record<string, number> = {};
+  for (const s of progress.subchapters) attempted[s.chapter_id] = (attempted[s.chapter_id] ?? 0) + 1;
 
   return (
     <div className="space-y-6">
@@ -25,7 +26,7 @@ export default async function GradePage({ params }: PageProps<"/belajar/kelas/[g
       <h1 className="section-title text-3xl">
         {gradeLabel(Number(grade))}
       </h1>
-      <ChapterGrid key={grade} chapters={chapters} bestScores={bestScores} />
+      <ChapterGrid key={grade} chapters={chapters} attempted={attempted} />
     </div>
   );
 }

@@ -1,42 +1,48 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { MathContent } from "@/components/content/MathContent";
-import { YouTubeEmbed } from "@/components/content/YouTubeEmbed";
-import { StartPracticeForm } from "@/components/quiz/StartPracticeForm";
-import { Badge, buttonClasses, Card } from "@/components/ui";
+import { BackLink, Badge, buttonClasses, Card } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
+import type { Progress } from "@/lib/api/practice";
 import { serverFetch } from "@/lib/api/server";
 
 export const metadata: Metadata = { title: "Bab" };
 export const instant = false;
 
-type ChapterLink = { id: string; title: string } | null;
 type Chapter = {
   grade_id: number;
   grade_name: string;
   title: string;
-  locked: boolean;
-  summary_md: string | null;
-  youtube_video_id: string | null;
-  question_counts: { EASY: number; MEDIUM: number; HOTS: number; total: number };
-  prev_chapter: ChapterLink;
-  next_chapter: ChapterLink;
+  description_md: string;
+  subchapters: { id: string; title: string; has_video: boolean; locked: boolean }[];
+};
+
+const orNull = (err: unknown) => {
+  if (err instanceof ApiError && err.status === 404) return null;
+  throw err;
 };
 
 export default async function ChapterPage({ params }: PageProps<"/belajar/bab/[chapterId]">) {
   const { chapterId } = await params;
-  const chapter = await serverFetch<Chapter>(`/chapters/${encodeURIComponent(chapterId)}`).catch(
-    (err: unknown) => {
-      if (err instanceof ApiError && err.status === 404) notFound();
-      throw err;
-    },
-  );
-  const active = await serverFetch<{ id: string } | null>(
-    `/me/attempts/active?chapter_id=${encodeURIComponent(chapterId)}`,
-  );
-  const { question_counts: counts, prev_chapter: prev, next_chapter: next } = chapter;
+  const id = encodeURIComponent(chapterId);
+  const chapter = await serverFetch<Chapter>(`/chapters/${id}`).catch(orNull);
+  if (!chapter) {
+    // Tautan lama menunjuk ke subbab.
+    if (await serverFetch(`/subchapters/${id}`).catch(orNull)) redirect(`/belajar/subbab/${id}`);
+    notFound();
+  }
+  const [siblings, progress] = await Promise.all([
+    serverFetch<{ id: string }[]>(`/grades/${chapter.grade_id}/chapters`),
+    serverFetch<Progress>("/me/progress"),
+  ]);
+  const n = siblings.findIndex((c) => c.id === chapterId) + 1;
+  const best = new Map(progress.subchapters.map((s) => [s.subchapter_id, s.best_score]));
+  const { subchapters } = chapter;
+  const untried = subchapters.find((s) => !best.has(s.id));
+  const target = untried ?? subchapters[0];
+  const started = subchapters.some((s) => best.has(s.id));
 
   return (
     <div className="min-w-0 space-y-6">
@@ -51,76 +57,32 @@ export default async function ChapterPage({ params }: PageProps<"/belajar/bab/[c
         {" › "}
         <span aria-current="page">{chapter.title}</span>
       </nav>
-      <h1 className="section-title text-3xl break-words">
-        {chapter.title}
-      </h1>
-
-      {chapter.locked ? (
-        <Card className="space-y-3">
-          <h2 className="text-xl font-bold">🔒 Bab Premium</h2>
-          <p>Ringkasan, video, dan latihan bab ini khusus pengguna Premium.</p>
-          <Link href="/premium" className={buttonClasses()}>
-            Buka akses Premium
-          </Link>
-        </Card>
-      ) : (
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold">Ringkasan Kilat</h2>
-          <Card>
-            <MathContent source={chapter.summary_md ?? ""} variant="summary" />
-          </Card>
-        </section>
+      <BackLink href={`/belajar/kelas/${chapter.grade_id}`} label="Kembali ke daftar bab" />
+      <h1 className="section-title text-3xl break-words">{chapter.title}</h1>
+      {chapter.description_md && <MathContent source={chapter.description_md} variant="summary" />}
+      {target && (
+        <Link href={`/belajar/subbab/${target.id}`} className={buttonClasses()}>
+          {started ? "Lanjutkan" : "Mulai belajar"}
+        </Link>
       )}
-
-      {chapter.youtube_video_id && (
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold">Video Singkat</h2>
-          <YouTubeEmbed
-            key={chapter.youtube_video_id}
-            videoId={chapter.youtube_video_id}
-            title={chapter.title}
-          />
-        </section>
-      )}
-
-      <section className="space-y-3">
-        <h2 className="text-xl font-bold">Latihan Soal</h2>
-        <p>
-          <Badge tone="primary">
-            Mudah {counts.EASY} · Sedang {counts.MEDIUM} · HOTS {counts.HOTS}
-          </Badge>
-        </p>
-        {!chapter.locked ? (
-          <StartPracticeForm
-            key={chapterId}
-            chapterId={chapterId}
-            counts={counts}
-            activeId={active?.id}
-          />
-        ) : (
-          active && (
-            <Link href={`/latihan/${active.id}`} className={buttonClasses("secondary")}>
-              Lanjutkan latihan
-            </Link>
-          )
-        )}
-      </section>
-
-      <nav aria-label="Navigasi bab" className="flex flex-col gap-3 sm:flex-row sm:justify-between">
-        {prev && (
-          <Link href={`/belajar/bab/${prev.id}`} className="inline-flex min-h-11 items-center font-semibold break-words underline">
-            ← {prev.title}
-          </Link>
-        )}
-        {next && (
-          <Link
-            href={`/belajar/bab/${next.id}`}
-            className="inline-flex min-h-11 items-center font-semibold break-words underline sm:ml-auto"
-          >
-            {next.title} →
-          </Link>
-        )}
-      </nav>
+      <ol className="space-y-2">
+        {subchapters.map((s, i) => (
+          <li key={s.id}>
+            <Card className="flex flex-wrap items-center justify-between gap-2 p-3">
+              <Link href={`/belajar/subbab/${s.id}`} className="inline-flex min-h-11 items-center font-semibold break-words underline">
+                {n}.{i + 1} {s.title}
+              </Link>
+              <span className="flex flex-wrap gap-2">
+                {s.has_video && <Badge>▶ Video</Badge>}
+                {s.locked && <Badge>🔒 Premium</Badge>}
+                <Badge tone={best.has(s.id) ? "success" : "primary"}>
+                  {best.has(s.id) ? `Skor terbaik ${best.get(s.id)}` : "Belum dicoba"}
+                </Badge>
+              </span>
+            </Card>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

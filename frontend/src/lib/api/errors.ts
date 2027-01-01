@@ -35,6 +35,8 @@ const FRIENDLY: Record<string, string> = {
   UNAUTHENTICATED: "Sesi berakhir. Silakan masuk kembali.",
   FORBIDDEN: "Anda tidak memiliki akses.",
   FORBIDDEN_ORIGIN: "Permintaan ditolak.",
+  RETRY_NOT_ALLOWED: "Latihan ini hanya bisa dikerjakan sekali.",
+  ATTEMPT_IN_PROGRESS: "Kamu masih punya latihan yang belum selesai. Lanjutkan latihan itu.",
   NOT_FOUND: "Data tidak ditemukan.",
   PAYLOAD_TOO_LARGE: "Ukuran data terlalu besar.",
   UNSUPPORTED_MEDIA_TYPE: "Format berkas tidak didukung.",

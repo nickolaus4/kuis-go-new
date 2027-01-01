@@ -5,7 +5,7 @@ export type Option = { id: string; label: string; content_md: string };
 
 export type Attempt = {
   id: string;
-  chapter: { id: string; title: string; grade_id: number };
+  subchapter: { id: string; title: string; chapter_id: string; chapter_title: string; grade_id: number };
   difficulty_mode: DifficultyMode;
   status: "IN_PROGRESS" | "SUBMITTED";
   total_questions: number;
@@ -36,6 +36,7 @@ export type ReviewItem = {
 };
 
 export type Review = {
+  answers_revealed: boolean;
   attempt: {
     id: string;
     score: number;
@@ -43,8 +44,10 @@ export type Review = {
     total_questions: number;
     difficulty_mode: DifficultyMode;
     duration_seconds: number;
+    wrong_count: number;
+    unanswered_count: number;
   };
-  chapter: { id: string; title: string; youtube_video_id?: string | null };
+  subchapter: { id: string; title: string; chapter_id: string; chapter_title: string; youtube_video_id?: string | null };
   items: ReviewItem[];
 };
 
@@ -55,7 +58,9 @@ export type Progress = {
     avg_best_score: number;
     overall_accuracy_pct: number;
   };
-  chapters: {
+  subchapters: {
+    subchapter_id: string;
+    subchapter_title: string;
     chapter_id: string;
     chapter_title: string;
     grade_id: number;
@@ -65,13 +70,16 @@ export type Progress = {
     attempts_count: number;
     last_attempt_at: string;
     needs_review: boolean;
+    can_retry: boolean;
+    last_attempt_id: string | null;
   }[];
-  needs_review: Progress["chapters"];
-  not_started: { chapter_id: string; title: string }[];
+  needs_review: Progress["subchapters"];
+  not_started: { subchapter_id: string; title: string; chapter_title: string }[];
 };
 
 export type HistoryItem = {
   id: string;
+  subchapter_title: string;
   chapter_title: string;
   score: number;
   correct_count: number;

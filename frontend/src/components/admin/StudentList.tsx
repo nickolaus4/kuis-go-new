@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { Alert, Badge, EmptyState, Input, Pagination, Select, Spinner } from "@/components/ui";
+import { Alert, Badge, buttonClasses, EmptyState, Input, Pagination, Select, Spinner } from "@/components/ui";
 import { apiFetchPage } from "@/lib/api/client";
 
 import { GRADES, useLoad } from "./shared";
@@ -40,7 +40,12 @@ export function StudentList() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-extrabold tracking-tight text-primary-700">Siswa</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-extrabold tracking-tight text-primary-700">Siswa</h1>
+        <Link href="/admin/siswa/baru" className={buttonClasses()}>
+          Tambah Siswa
+        </Link>
+      </div>
       <div className="grid gap-2 sm:grid-cols-3">
         <Input
           aria-label="Cari siswa"

@@ -8,6 +8,7 @@ import { formatDateTime } from "@/lib/format";
 
 import { PremiumSection, type Grant } from "./PremiumSection";
 import { errorMessage, GRADES, useLoad } from "./shared";
+import { TemporaryPasswordDialog } from "./TemporaryPasswordDialog";
 import { StudentHistory, type History } from "./StudentHistory";
 import type { Student } from "./StudentList";
 
@@ -112,24 +113,7 @@ export function StudentDetail({ id }: { id: string }) {
         onCancel={() => setConfirm(undefined)}
         onConfirm={resetPassword}
       />
-      <ConfirmDialog
-        open={password !== undefined}
-        title="Password sementara"
-        description={
-          <>
-            <code className="block text-xl font-bold select-all" data-testid="temporary-password">
-              {password}
-            </code>
-            <p className="mt-2">Catat dan berikan ke siswa; tidak akan ditampilkan lagi.</p>
-          </>
-        }
-        confirmLabel="Salin"
-        cancelLabel="Tutup"
-        tone="primary"
-        onCancel={() => setPassword(undefined)}
-        // ponytail: clipboard butuh HTTPS/localhost; teks tetap bisa dipilih manual (select-all).
-        onConfirm={() => void navigator.clipboard?.writeText(password ?? "")}
-      />
+      <TemporaryPasswordDialog title="Password sementara" password={password} onClose={() => setPassword(undefined)} />
     </div>
   );
 }

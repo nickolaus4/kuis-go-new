@@ -39,3 +39,15 @@ export const registerFieldMap: Record<string, keyof RegisterInput> = {
   grade_level: "gradeLevel",
   guardian_consent: "guardianConsent",
 };
+
+const { name, guardianConsent, gradeLevel, password } = registerSchema.shape;
+
+export const studentSchema = z.object({
+  name,
+  email,
+  gradeLevel,
+  password: z.union([z.literal(""), password]),
+  guardianConsent,
+});
+export type StudentInput = z.input<typeof studentSchema>;
+export type StudentValues = z.output<typeof studentSchema>;

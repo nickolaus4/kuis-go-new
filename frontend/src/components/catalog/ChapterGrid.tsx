@@ -10,16 +10,16 @@ export type CatalogChapter = {
   title: string;
   sort_order: number;
   has_video: boolean;
-  locked: boolean;
-  question_counts: { EASY: number; MEDIUM: number; HOTS: number; total: number };
+  subchapter_count: number;
+  locked_count: number;
 };
 
 export function ChapterGrid({
   chapters,
-  bestScores = {},
+  attempted = {},
 }: {
   chapters: CatalogChapter[];
-  bestScores?: Record<string, number>;
+  attempted?: Record<string, number>;
 }) {
   const [query, setQuery] = useState("");
   const [videoOnly, setVideoOnly] = useState(false);
@@ -72,20 +72,17 @@ export function ChapterGrid({
                     )}
                   </p>
                   <h2 className="font-bold break-words text-slate-900">{c.title}</h2>
-                  {c.locked && (
+                  <p className="text-sm text-slate-600">{c.subchapter_count} subbab</p>
+                  {c.locked_count > 0 && (
                     <p>
-                      <Badge>🔒 Premium</Badge>
-                    </p>
-                  )}
-                  {bestScores[c.id] !== undefined && (
-                    <p>
-                      <Badge tone="success">Skor terbaik {bestScores[c.id]}</Badge>
+                      <Badge>
+                        🔒 {c.locked_count === c.subchapter_count ? "Premium" : `${c.locked_count} subbab Premium`}
+                      </Badge>
                     </p>
                   )}
                   <p>
                     <Badge tone="primary">
-                      Mudah {c.question_counts.EASY} · Sedang {c.question_counts.MEDIUM} · HOTS{" "}
-                      {c.question_counts.HOTS}
+                      {attempted[c.id] ?? 0}/{c.subchapter_count} subbab dicoba
                     </Badge>
                   </p>
                 </Card>
