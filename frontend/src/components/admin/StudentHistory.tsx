@@ -2,7 +2,8 @@ import { formatDateTime } from "@/lib/format";
 
 export type History = {
   progress: {
-    chapter_id: string;
+    subchapter_id: string;
+    subchapter_title: string;
     chapter_title: string;
     grade_id: number;
     best_score: number;
@@ -12,6 +13,7 @@ export type History = {
   }[];
   attempts: {
     id: string;
+    subchapter_title: string;
     chapter_title: string;
     score: number;
     correct_count: number;
@@ -32,7 +34,7 @@ export function StudentHistory({ progress, attempts }: History) {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr>
-                  {["Bab", "Terbaik", "Terakhir", "Akurasi", "Latihan"].map((h) => (
+                  {["Subbab", "Terbaik", "Terakhir", "Akurasi", "Latihan"].map((h) => (
                     <th key={h} className="p-2">
                       {h}
                     </th>
@@ -41,9 +43,9 @@ export function StudentHistory({ progress, attempts }: History) {
               </thead>
               <tbody>
                 {progress.map((p) => (
-                  <tr key={p.chapter_id} className="border-t border-slate-200">
+                  <tr key={p.subchapter_id} className="border-t border-slate-200">
                     <td className="p-2">
-                      Kelas {p.grade_id} · {p.chapter_title}
+                      Kelas {p.grade_id} · {p.chapter_title} › {p.subchapter_title}
                     </td>
                     <td className="p-2">{p.best_score}</td>
                     <td className="p-2">{p.last_score}</td>
@@ -63,7 +65,7 @@ export function StudentHistory({ progress, attempts }: History) {
         <ul className="space-y-1 text-sm">
           {attempts.map((a) => (
             <li key={a.id} className="break-words">
-              {formatDateTime(a.completed_at)} · {a.chapter_title} · skor {a.score} (
+              {formatDateTime(a.completed_at)} · {a.chapter_title} › {a.subchapter_title} · skor {a.score} (
               {a.correct_count}/{a.total_questions})
             </li>
           ))}
