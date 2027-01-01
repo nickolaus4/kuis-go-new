@@ -41,6 +41,8 @@ Dokumen ini wajib diperbarui setiap kali endpoint ditambah atau diubah (lihat `d
 | `NOT_ADMIN` | 403 | Login portal admin dengan akun non-admin |
 | `ACCOUNT_DISABLED` | 403 | Akun dinonaktifkan |
 | `PREMIUM_REQUIRED` | 403 | Subbab premium |
+| `RETRY_NOT_ALLOWED` | 409 | Kunci ditampilkan dan latihan subbab sudah pernah dikumpulkan |
+| `ATTEMPT_IN_PROGRESS` | 409 | Kunci ditampilkan dan masih ada attempt berjalan |
 | `NOT_FOUND` | 404 | Resource/endpoint tidak ada |
 | `METHOD_NOT_ALLOWED` | 405 | Metode HTTP salah |
 | `EMAIL_TAKEN` | 409 | Email sudah terdaftar |
@@ -107,7 +109,7 @@ subbab tampil. Hitungan hanya soal terbit. Tidak memuat data soal.
 | GET | `/api/v1/grades` | login | T-401 | `200 {data:[{id,name,chapter_count}]}`; `401` |
 | GET | `/api/v1/grades/{gradeId}/chapters` | login | T-401 | `200 {data:[{id,title,sort_order,subchapter_count,has_video,locked_count}]}`; kelas di luar 7–9 `404`; `401` |
 | GET | `/api/v1/chapters/{id}` | login | T-401 | `200 {data:{id,grade_id,grade_name,title,description_md,subchapters:[{id,title,sort_order,has_video,is_premium,locked,question_counts:{EASY,MEDIUM,HOTS,total}}]}}`; tidak tampil `404`; `401` |
-| GET | `/api/v1/subchapters/{id}` | login | T-801 | `200 {data:{id,chapter:{id,title},grade_id,grade_name,title,summary_md,youtube_video_id,is_premium,locked,question_counts,position,total_in_chapter,prev_subchapter:{id,title}\|null,next_subchapter:{id,title}\|null,practice:{time_limit_minutes,reveal_answers}}}`; sebelum/berikutnya hanya dalam bab yang sama; tidak tampil `404`; `401` |
+| GET | `/api/v1/subchapters/{id}` | login | T-801 | `200 {data:{id,chapter:{id,title},grade_id,grade_name,title,summary_md,youtube_video_id,is_premium,locked,question_counts,position,total_in_chapter,prev_subchapter:{id,title}\|null,next_subchapter:{id,title}\|null,practice:{time_limit_minutes,reveal_answers,can_start,last_attempt:{id,score,correct_count,total_questions,completed_at}\|null}}}`; sebelum/berikutnya hanya dalam bab yang sama; tidak tampil `404`; `401` |
 
 ### Latihan & progres (T-502 - T-504)
 
@@ -115,14 +117,14 @@ Semua butuh login (STUDENT atau ADMIN). Attempt milik orang lain dijawab `404`.
 
 | Method | Path | Task | Keterangan |
 |---|---|---|---|
-| POST | `/api/v1/attempts` | T-502 | `{subchapter_id,difficulty_mode:EASY\|MEDIUM\|HOTS\|MIXED,question_count?:5..20,timed?}` -> `201` payload attempt; `404` subbab tidak tampil; `409 NO_QUESTIONS_AVAILABLE`; `422` |
+| POST | `/api/v1/attempts` | T-502 | `{subchapter_id,question_count?:5..20,difficulty_mode?:EASY\|MEDIUM\|HOTS\|MIXED (default MIXED)}` -> `201` payload attempt; `404` subbab tidak tampil; `409 NO_QUESTIONS_AVAILABLE`; `422`; `timed` ditolak `400`; waktu dari `practice_time_limit_minutes`. Bila `reveal_answers` (non-ADMIN): `409 RETRY_NOT_ALLOWED` / `ATTEMPT_IN_PROGRESS` (T-802) |
 | GET | `/api/v1/attempts/{id}` | T-502 | Payload attempt tanpa kunci dan pembahasan |
 | PUT | `/api/v1/attempts/{id}/answers/{questionId}` | T-502 | `{selected_option_id:uuid\|null}` -> `200`; `409 ATTEMPT_ALREADY_SUBMITTED` / `ATTEMPT_EXPIRED` (toleransi 10 detik); `422` opsi soal lain |
 | POST | `/api/v1/attempts/{id}/submit` | T-503 | Tanpa body atau `{}` (field lain `400`); idempoten -> `{attempt_id,score,correct_count,total_questions,duration_seconds,progress:{best_score,last_score,accuracy_pct,attempts_count}}` |
-| GET | `/api/v1/attempts/{id}/review` | T-504 | `{attempt,subchapter,items[]}` dengan kunci, `key_changed`, pembahasan; `409 ATTEMPT_NOT_SUBMITTED` |
+| GET | `/api/v1/attempts/{id}/review` | T-504 | `{answers_revealed,attempt (+wrong_count,unanswered_count),subchapter,items[]}` dengan kunci, `key_changed`, pembahasan; `items:[]` bila `reveal_answers=false`; `409 ATTEMPT_NOT_SUBMITTED` |
 | GET | `/api/v1/me/attempts/active?subchapter_id=` | T-502 | Attempt berjalan terbaru atau `null` |
 | GET | `/api/v1/me/attempts?subchapter_id=&page=&page_size=` | T-504 | Riwayat `SUBMITTED`, terbaru dulu, `meta` paginasi; item memuat `subchapter_id,subchapter_title,chapter_title` |
-| GET | `/api/v1/me/progress` | T-504 | `{summary,subchapters[],needs_review[],not_started[]}`; `needs_review` = skor terakhir < 70 |
+| GET | `/api/v1/me/progress` | T-504 | `{summary,subchapters[],needs_review[],not_started[]}`; `needs_review` = skor terakhir < 70; item `subchapters`/`needs_review` memuat `can_retry`, `last_attempt_id` |
 
 - `subchapter` pada attempt: `{id,title,chapter_id,chapter_title,grade_id}`; review menambah `youtube_video_id`.
 - Item progres: `{subchapter_id,subchapter_title,chapter_id,chapter_title,grade_id,best_score,last_score,accuracy_pct,attempts_count,last_attempt_at,needs_review}`. `not_started`: `[{subchapter_id,title,chapter_id,chapter_title}]`.
@@ -173,3 +175,5 @@ Semua butuh login (STUDENT atau ADMIN). Attempt milik orang lain dijawab `404`.
   per email. Keduanya `429 RATE_LIMITED` + `Retry-After`.
 
 > Endpoint `/healthz` dan `/readyz` berada di luar `/api/v1` dan tidak diteruskan oleh proxy Next.js.
+
+Payload `GET /attempts/{id}` memuat `reveal_answers` (nilai subbab saat ini). Submit saat `reveal_answers=true` ikut memfinalisasi attempt berjalan lain di subbab yang sama.

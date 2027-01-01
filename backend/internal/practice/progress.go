@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/db/sqlcdb"
 	"mathsmp/backend/internal/httpx"
 )
@@ -20,17 +21,19 @@ import (
 const reviewThreshold = 70
 
 type subchapterProgress struct {
-	SubchapterID    uuid.UUID `json:"subchapter_id"`
-	SubchapterTitle string    `json:"subchapter_title"`
-	ChapterID       uuid.UUID `json:"chapter_id"`
-	ChapterTitle    string    `json:"chapter_title"`
-	GradeID         int16     `json:"grade_id"`
-	BestScore       int16     `json:"best_score"`
-	LastScore       int16     `json:"last_score"`
-	AccuracyPct     float64   `json:"accuracy_pct"`
-	AttemptsCount   int32     `json:"attempts_count"`
-	LastAttemptAt   time.Time `json:"last_attempt_at"`
-	NeedsReview     bool      `json:"needs_review"`
+	SubchapterID    uuid.UUID  `json:"subchapter_id"`
+	SubchapterTitle string     `json:"subchapter_title"`
+	ChapterID       uuid.UUID  `json:"chapter_id"`
+	ChapterTitle    string     `json:"chapter_title"`
+	GradeID         int16      `json:"grade_id"`
+	BestScore       int16      `json:"best_score"`
+	LastScore       int16      `json:"last_score"`
+	AccuracyPct     float64    `json:"accuracy_pct"`
+	AttemptsCount   int32      `json:"attempts_count"`
+	LastAttemptAt   time.Time  `json:"last_attempt_at"`
+	NeedsReview     bool       `json:"needs_review"`
+	CanRetry        bool       `json:"can_retry"`
+	LastAttemptID   *uuid.UUID `json:"last_attempt_id"`
 }
 
 type notStarted struct {
@@ -67,6 +70,8 @@ func (h *Handler) progress(c *gin.Context) error {
 			SubchapterID: r.SubchapterID, SubchapterTitle: r.SubchapterTitle, ChapterID: r.ChapterID, ChapterTitle: r.ChapterTitle, GradeID: r.GradeID, BestScore: r.BestScore,
 			LastScore: r.LastScore, AccuracyPct: r.AccuracyPct, AttemptsCount: r.AttemptsCount,
 			LastAttemptAt: r.LastAttemptAt.UTC(), NeedsReview: r.LastScore < reviewThreshold,
+			CanRetry:      !r.RevealAnswers || user.Role == auth.RoleAdmin,
+			LastAttemptID: optional(uuid.NullUUID{UUID: r.LastAttemptID, Valid: r.LastAttemptID != uuid.Nil}),
 		}
 		if subchapters[i].NeedsReview {
 			review = append(review, subchapters[i])

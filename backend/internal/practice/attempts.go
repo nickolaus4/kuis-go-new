@@ -58,8 +58,10 @@ type attemptDTO struct {
 	StartedAt        time.Time     `json:"started_at"`
 	ExpiresAt        *time.Time    `json:"expires_at"`
 	ServerTime       time.Time     `json:"server_time"`
-	Questions        []questionDTO `json:"questions"`
-	Result           *resultDTO    `json:"result"`
+	RevealAnswers    bool          `json:"reveal_answers"`
+
+	Questions []questionDTO `json:"questions"`
+	Result    *resultDTO    `json:"result"`
 }
 
 func (h *Handler) respondAttempt(ctx context.Context, c *gin.Context, status int, id uuid.UUID) error {
@@ -88,6 +90,7 @@ func (h *Handler) respondAttempt(ctx context.Context, c *gin.Context, status int
 		TimeLimitSeconds: a.TimeLimitSeconds, StartedAt: a.StartedAt.UTC(), ExpiresAt: utc(a.ExpiresAt),
 		ServerTime: row.ServerTime.UTC(), Questions: make([]questionDTO, len(items)),
 	}
+	out.RevealAnswers = row.RevealAnswers
 	for i, it := range items {
 		out.Questions[i] = questionDTO{
 			ID: it.QuestionID, Position: it.Position, Difficulty: it.Difficulty, QuestionMd: it.QuestionMd,

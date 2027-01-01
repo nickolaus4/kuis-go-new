@@ -20,6 +20,8 @@ type reviewAttempt struct {
 	StartedAt       time.Time `json:"started_at"`
 	CompletedAt     time.Time `json:"completed_at"`
 	DurationSeconds int64     `json:"duration_seconds"`
+	WrongCount      int16     `json:"wrong_count"`
+	UnansweredCount int16     `json:"unanswered_count"`
 }
 
 type reviewOption struct {
@@ -73,8 +75,15 @@ func (h *Handler) review(c *gin.Context) error {
 		currentKey[o.ID] = o.IsCorrect
 	}
 	items := make([]reviewItem, len(rows))
+	var wrong, unanswered int16
 	for i, it := range rows {
 		correct := it.IsCorrect != nil && *it.IsCorrect
+		switch {
+		case !it.SelectedOptionID.Valid:
+			unanswered++
+		case !correct:
+			wrong++
+		}
 		items[i] = reviewItem{
 			Position: it.Position, QuestionID: it.QuestionID, Difficulty: it.Difficulty, QuestionMd: it.QuestionMd,
 			ImageURL: imageURL(it.ImageAssetID), Options: byQuestion[it.QuestionID],
@@ -83,11 +92,17 @@ func (h *Handler) review(c *gin.Context) error {
 			ExplanationMd: it.ExplanationMd, ExplanationYoutubeID: it.ExplanationYoutubeID,
 		}
 	}
+	// Mode sembunyi (ADR-019): hanya ringkasan, tanpa soal, opsi, kunci, atau pembahasan.
+	if !row.RevealAnswers {
+		items = []reviewItem{}
+	}
 	httpx.OK(c, http.StatusOK, gin.H{
+		"answers_revealed": row.RevealAnswers,
 		"attempt": reviewAttempt{
 			ID: a.ID, Score: *a.Score, CorrectCount: *a.CorrectCount, TotalQuestions: a.TotalQuestions,
 			DifficultyMode: a.DifficultyMode, StartedAt: a.StartedAt.UTC(), CompletedAt: a.CompletedAt.UTC(),
 			DurationSeconds: int64(a.CompletedAt.Sub(a.StartedAt).Seconds()),
+			WrongCount:      wrong, UnansweredCount: unanswered,
 		},
 		"subchapter": subchapterDTO{ID: a.SubchapterID, Title: row.SubchapterTitle, ChapterID: row.ChapterID, ChapterTitle: row.ChapterTitle, GradeID: row.GradeID, YoutubeVideoID: row.YoutubeVideoID},
 		"items":      items,

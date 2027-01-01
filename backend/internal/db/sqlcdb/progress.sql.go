@@ -90,10 +90,17 @@ func (q *Queries) ListNotStartedSubchapters(ctx context.Context, arg ListNotStar
 const listProgressForUser = `-- name: ListProgressForUser :many
 SELECT p.subchapter_id, s.title AS subchapter_title, s.chapter_id, c.title AS chapter_title, c.grade_id,
        p.best_score, p.last_score, p.accuracy_pct::float8 AS accuracy_pct,
-       p.attempts_count, p.total_correct, p.total_answered, p.last_attempt_at
+       p.attempts_count, p.total_correct, p.total_answered, p.last_attempt_at,
+       s.reveal_answers, last.id AS last_attempt_id
 FROM user_subchapter_progress p
 JOIN subchapters s ON s.id = p.subchapter_id AND s.is_published AND s.archived_at IS NULL
 JOIN chapters c ON c.id = s.chapter_id AND c.is_published AND c.archived_at IS NULL
+LEFT JOIN LATERAL (
+  SELECT a.id FROM quiz_attempts a
+  WHERE a.user_id = p.user_id AND a.subchapter_id = p.subchapter_id AND a.status = 'SUBMITTED'
+  ORDER BY a.completed_at DESC, a.id
+  LIMIT 1
+) last ON TRUE
 WHERE p.user_id = $1
 ORDER BY c.grade_id, c.sort_order, s.sort_order, s.id
 `
@@ -111,6 +118,8 @@ type ListProgressForUserRow struct {
 	TotalCorrect    int32
 	TotalAnswered   int32
 	LastAttemptAt   time.Time
+	RevealAnswers   bool
+	LastAttemptID   uuid.UUID
 }
 
 func (q *Queries) ListProgressForUser(ctx context.Context, userID uuid.UUID) ([]ListProgressForUserRow, error) {
@@ -135,6 +144,8 @@ func (q *Queries) ListProgressForUser(ctx context.Context, userID uuid.UUID) ([]
 			&i.TotalCorrect,
 			&i.TotalAnswered,
 			&i.LastAttemptAt,
+			&i.RevealAnswers,
+			&i.LastAttemptID,
 		); err != nil {
 			return nil, err
 		}

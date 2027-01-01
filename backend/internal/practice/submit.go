@@ -1,6 +1,7 @@
 package practice
 
 import (
+	"context"
 	"math"
 	"net/http"
 
@@ -44,29 +45,24 @@ func (h *Handler) submit(c *gin.Context) error {
 	defer cancel()
 	var out submitDTO
 	err = db.WithTx(ctx, h.pool, func(q *sqlcdb.Queries) error {
-		row, err := q.LockAttemptForUpdate(ctx, sqlcdb.LockAttemptForUpdateParams{ID: id, UserID: userID})
+		// Advisory lock diambil sebelum row lock, urutan yang sama dengan start.
+		info, err := q.GetAttemptForUser(ctx, sqlcdb.GetAttemptForUserParams{ID: id, UserID: userID})
 		if err != nil {
 			return notFound(err)
 		}
-		a := row.QuizAttempt
-		if a.Status != statusSubmitted {
-			if err := q.GradeAttemptAnswers(ctx, id); err != nil {
+		subID := info.QuizAttempt.SubchapterID
+		if info.RevealAnswers {
+			if err := q.LockPracticeSlot(ctx, sqlcdb.LockPracticeSlotParams{UserID: userID, SubchapterID: subID}); err != nil {
 				return err
 			}
-			correct, err := q.CountCorrectAnswers(ctx, id)
-			if err != nil {
-				return err
-			}
-			score := int16(math.Round(float64(correct) * 100 / float64(a.TotalQuestions)))
-			a, err = q.FinalizeAttempt(ctx, sqlcdb.FinalizeAttemptParams{ID: id, CorrectCount: int16(correct), Score: score}) //nolint:gosec // maksimal 50
-			if err != nil {
-				return err
-			}
-			err = q.UpsertSubchapterProgress(ctx, sqlcdb.UpsertSubchapterProgressParams{
-				UserID: userID, SubchapterID: a.SubchapterID, Score: score,
-				Correct: int32(correct), Total: int32(a.TotalQuestions), AttemptedAt: *a.CompletedAt, //nolint:gosec // maksimal 50
-			})
-			if err != nil {
+		}
+		a, err := finalize(ctx, q, userID, id)
+		if err != nil {
+			return err
+		}
+		// Kunci akan terbuka: attempt lain yang masih berjalan ikut ditutup (ADR-019).
+		if info.RevealAnswers {
+			if err := finalizeOpen(ctx, q, userID, subID, false); err != nil {
 				return err
 			}
 		}
@@ -85,5 +81,50 @@ func (h *Handler) submit(c *gin.Context) error {
 		return err
 	}
 	httpx.OK(c, http.StatusOK, out)
+	return nil
+}
+
+// finalize menilai attempt dan memperbarui progres; attempt yang sudah SUBMITTED dikembalikan apa adanya.
+func finalize(ctx context.Context, q *sqlcdb.Queries, userID, id uuid.UUID) (sqlcdb.QuizAttempt, error) {
+	row, err := q.LockAttemptForUpdate(ctx, sqlcdb.LockAttemptForUpdateParams{ID: id, UserID: userID})
+	if err != nil {
+		return row.QuizAttempt, notFound(err)
+	}
+	a := row.QuizAttempt
+	if a.Status == statusSubmitted {
+		return a, nil
+	}
+	if err := q.GradeAttemptAnswers(ctx, id); err != nil {
+		return a, err
+	}
+	correct, err := q.CountCorrectAnswers(ctx, id)
+	if err != nil {
+		return a, err
+	}
+	score := int16(math.Round(float64(correct) * 100 / float64(a.TotalQuestions)))
+	a, err = q.FinalizeAttempt(ctx, sqlcdb.FinalizeAttemptParams{ID: id, CorrectCount: int16(correct), Score: score}) //nolint:gosec // maksimal 50
+	if err != nil {
+		return a, err
+	}
+	return a, q.UpsertSubchapterProgress(ctx, sqlcdb.UpsertSubchapterProgressParams{
+		UserID: userID, SubchapterID: a.SubchapterID, Score: score,
+		Correct: int32(correct), Total: int32(a.TotalQuestions), AttemptedAt: *a.CompletedAt, //nolint:gosec // maksimal 50
+	})
+}
+
+// finalizeOpen memfinalisasi attempt IN_PROGRESS user di subbab; expiredOnly membatasi ke yang kedaluwarsa.
+func finalizeOpen(ctx context.Context, q *sqlcdb.Queries, userID, subchapterID uuid.UUID, expiredOnly bool) error {
+	open, err := q.ListInProgressAttempts(ctx, sqlcdb.ListInProgressAttemptsParams{UserID: userID, SubchapterID: subchapterID})
+	if err != nil {
+		return err
+	}
+	for _, o := range open {
+		if expiredOnly && !o.Expired {
+			continue
+		}
+		if _, err := finalize(ctx, q, userID, o.ID); err != nil {
+			return err
+		}
+	}
 	return nil
 }

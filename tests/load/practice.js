@@ -33,13 +33,12 @@ export default function () {
     .json("data")
     .filter((c) => c.title.startsWith("Bab Load"));
   const chapter = chapters[Math.floor(Math.random() * chapters.length)];
-  send("GET", `/chapters/${chapter.id}`);
+  const subs = send("GET", `/chapters/${chapter.id}`).json("data.subchapters");
 
   const started = send("POST", "/attempts", {
-    chapter_id: chapter.id,
+    subchapter_id: subs[0].id,
     difficulty_mode: "MIXED",
     question_count: 5,
-    timed: false,
   });
   check(started, { mulai: (r) => r.status === 201 });
   const attempt = started.json("data");

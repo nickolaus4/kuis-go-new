@@ -15,7 +15,7 @@ func TestSecurityRegression(t *testing.T) {
 	a := newPracticeApp(t)
 	sub := a.sub.ID().String()
 	chapter := seed.Chapters()[0].ID().String()
-	at := a.start("MIXED", 10, false)
+	at := a.start("MIXED", 10)
 	question := at.Questions[0].ID
 
 	register := a.call("POST", "/auth/register",
@@ -64,6 +64,10 @@ func TestSecurityRegression(t *testing.T) {
 	scan()
 	a.call("POST", path+"/submit", "", a.student, 200)
 	scan()
+	// Mode sembunyi: review juga tidak boleh memuat kunci.
+	if body := a.call("GET", path+"/review", "", a.student, 200).Body.String(); strings.Contains(body, "is_correct") || strings.Contains(body, "explanation") {
+		t.Fatal("kunci bocor di review: " + body)
+	}
 
 	// Log bersih dari password, token sesi, dan password sementara.
 	var me struct {

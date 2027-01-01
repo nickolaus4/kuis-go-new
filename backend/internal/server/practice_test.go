@@ -34,7 +34,11 @@ func newPracticeApp(t *testing.T) practiceApp {
 	if err := seed.Run(context.Background(), a.pool, images); err != nil {
 		t.Fatal(err)
 	}
-	return practiceApp{a, seed.Chapters()[0].Subchapters[0]}
+	sub := seed.Chapters()[0].Subchapters[0]
+	p := practiceApp{a, sub}
+	// Tes lama mengulang latihan; aturan sekali-kerjakan diuji di practice_rules_test.go.
+	p.exec(`UPDATE subchapters SET reveal_answers = FALSE`)
+	return p
 }
 
 func (a practiceApp) exec(sql string, args ...any) {
@@ -44,9 +48,9 @@ func (a practiceApp) exec(sql string, args ...any) {
 	}
 }
 
-func (a practiceApp) start(mode string, count int, timed bool) (out attemptBody) {
+func (a practiceApp) start(mode string, count int) (out attemptBody) {
 	a.t.Helper()
-	body := fmt.Sprintf(`{"subchapter_id":%q,"difficulty_mode":%q,"question_count":%d,"timed":%t}`, a.sub.ID(), mode, count, timed)
+	body := fmt.Sprintf(`{"subchapter_id":%q,"difficulty_mode":%q,"question_count":%d}`, a.sub.ID(), mode, count)
 	a.decode(a.call("POST", "/attempts", body, a.student, 201), &out)
 	return out
 }
@@ -70,7 +74,7 @@ func (a practiceApp) answer(attempt, question, option string, want int) string {
 
 func (a practiceApp) solve(correct int) attemptBody {
 	a.t.Helper()
-	at := a.start("MIXED", 10, false)
+	at := a.start("MIXED", 10)
 	for _, q := range at.Questions[:correct] {
 		a.answer(at.ID, q.ID, `"`+a.option(q.ID, true)+`"`, 200)
 	}
@@ -88,7 +92,7 @@ func contains(t *testing.T, body string, parts ...string) {
 
 func TestPracticeSession(t *testing.T) {
 	a := newPracticeApp(t)
-	if n := len(a.start("EASY", 5, false).Questions); n != 2 {
+	if n := len(a.start("EASY", 5).Questions); n != 2 {
 		t.Fatalf("EASY = %d soal", n)
 	}
 	var draft int
@@ -99,7 +103,7 @@ func TestPracticeSession(t *testing.T) {
 	}
 	var at attemptBody
 	for range 20 {
-		at = a.start("MIXED", 10, false)
+		at = a.start("MIXED", 10)
 		var order []string
 		for _, q := range at.Questions {
 			order = append(order, q.Difficulty)
@@ -134,7 +138,8 @@ func TestPracticeSession(t *testing.T) {
 	contains(t, a.call("GET", path+"/review", "", a.student, 409).Body.String(), "ATTEMPT_NOT_SUBMITTED")
 
 	activeURL := "/me/attempts/active?subchapter_id=" + a.sub.ID().String()
-	timed := a.start("MIXED", 10, true)
+	a.exec(`UPDATE subchapters SET practice_time_limit_minutes = 9 WHERE id=$1`, a.sub.ID())
+	timed := a.start("MIXED", 10)
 	contains(t, a.call("GET", activeURL, "", a.student, 200).Body.String(), timed.ID, `"time_limit_seconds":540`)
 	a.exec(`UPDATE quiz_attempts SET expires_at = now() - interval '1 minute' WHERE id=$1`, timed.ID)
 	contains(t, a.answer(timed.ID, timed.Questions[0].ID, `null`, 409), "ATTEMPT_EXPIRED")

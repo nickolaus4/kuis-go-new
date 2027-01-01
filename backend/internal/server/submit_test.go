@@ -9,6 +9,8 @@ import (
 
 func TestSubmitReviewProgress(t *testing.T) {
 	a := newPracticeApp(t)
+	a.exec(`UPDATE subchapters SET reveal_answers = TRUE`)
+	// Pengulangan diizinkan untuk tes ini: submit dulu, lalu buka lagi lewat ADMIN tidak diperlukan.
 	// 3/6 = 50: masuk needs_review.
 	first := a.solve(3)
 	path := "/attempts/" + first.ID
@@ -34,7 +36,9 @@ func TestSubmitReviewProgress(t *testing.T) {
 			Explanation string `json:"explanation_md"`
 		} `json:"items"`
 	}
+	a.exec(`UPDATE subchapters SET reveal_answers = TRUE`)
 	a.decode(a.call("GET", path+"/review", "", a.student, 200), &review)
+	a.exec(`UPDATE subchapters SET reveal_answers = FALSE`)
 	correct := 0
 	for _, it := range review.Items {
 		if it.Explanation == "" || it.KeyChanged {
@@ -55,7 +59,7 @@ func TestSubmitReviewProgress(t *testing.T) {
 		`"score":83`, `"best_score":83`, `"last_score":83`, `"accuracy_pct":66.67`, `"attempts_count":2`)
 	contains(t, a.call("GET", "/me/progress", "", a.student, 200).Body.String(), `"needs_review":[]`, `"total_attempts":2`)
 
-	a.start("MIXED", 10, false) // IN_PROGRESS tidak boleh masuk riwayat
+	a.start("MIXED", 10) // IN_PROGRESS tidak boleh masuk riwayat
 	contains(t, a.call("GET", "/me/attempts?page_size=1", "", a.student, 200).Body.String(), second.ID, `"total":2`)
 	contains(t, a.call("GET", "/me/attempts?page=9", "", a.student, 200).Body.String(), `"total":2`, `"data":[]`)
 
@@ -64,7 +68,9 @@ func TestSubmitReviewProgress(t *testing.T) {
 	picked, wrong := a.option(q0, true), a.option(q0, false)
 	a.exec(`UPDATE question_options SET is_correct=FALSE WHERE question_id=$1`, q0)
 	a.exec(`UPDATE question_options SET is_correct=TRUE WHERE id=$1`, wrong)
+	a.exec(`UPDATE subchapters SET reveal_answers = TRUE`)
 	contains(t, a.call("GET", path+"/review", "", a.student, 200).Body.String(), `"key_changed":true`)
+	a.exec(`UPDATE subchapters SET reveal_answers = FALSE`)
 
 	// Opsi terpilih tidak bisa dihapus; soal tidak berubah.
 	var question map[string]any

@@ -2,12 +2,15 @@ package content
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"mathsmp/backend/internal/auth"
 	"mathsmp/backend/internal/db/sqlcdb"
@@ -62,8 +65,18 @@ type link struct {
 }
 
 type practiceSettings struct {
-	TimeLimitMinutes int16 `json:"time_limit_minutes"`
-	RevealAnswers    bool  `json:"reveal_answers"`
+	TimeLimitMinutes int16        `json:"time_limit_minutes"`
+	RevealAnswers    bool         `json:"reveal_answers"`
+	CanStart         bool         `json:"can_start"`
+	LastAttempt      *lastAttempt `json:"last_attempt"`
+}
+
+type lastAttempt struct {
+	ID             uuid.UUID `json:"id"`
+	Score          int16     `json:"score"`
+	CorrectCount   int16     `json:"correct_count"`
+	TotalQuestions int16     `json:"total_questions"`
+	CompletedAt    time.Time `json:"completed_at"`
 }
 
 type subchapterDetail struct {
@@ -221,7 +234,16 @@ func (h *Handler) catalogSubchapter(c *gin.Context) error {
 	out := subchapterDetail{
 		ID: s.ID, Chapter: link{ch.ID, ch.Title}, GradeID: ch.GradeID, GradeName: grade, Title: s.Title,
 		IsPremium: s.IsPremium, QuestionCounts: countsOf(rows[i]), Position: i + 1, TotalInChapter: len(rows),
-		Practice: practiceSettings{s.PracticeTimeLimitMinutes, s.RevealAnswers},
+		Practice: practiceSettings{TimeLimitMinutes: s.PracticeTimeLimitMinutes, RevealAnswers: s.RevealAnswers, CanStart: true},
+	}
+	user, _ := auth.CurrentUser(c)
+	last, err := q.GetLastSubmittedAttempt(ctx, sqlcdb.GetLastSubmittedAttemptParams{UserID: user.ID, SubchapterID: id})
+	switch {
+	case err == nil:
+		out.Practice.LastAttempt = &lastAttempt{last.ID, *last.Score, *last.CorrectCount, last.TotalQuestions, last.CompletedAt.UTC()}
+		out.Practice.CanStart = !s.RevealAnswers || user.Role == auth.RoleAdmin
+	case !errors.Is(err, pgx.ErrNoRows):
+		return err
 	}
 	if out.Locked = s.IsPremium && !status.Active; !out.Locked {
 		out.SummaryMd, out.YoutubeVideoID = &s.SummaryMd, s.YoutubeVideoID

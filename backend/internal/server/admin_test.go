@@ -26,7 +26,7 @@ func TestAdminStudents(t *testing.T) {
 
 	// Lima jawaban salah pada soal yang sama memunculkannya di daftar tersulit.
 	for range 5 {
-		at := a.start("MIXED", 10, false)
+		at := a.start("MIXED", 10)
 		for _, q := range at.Questions {
 			a.answer(at.ID, q.ID, `"`+a.option(q.ID, false)+`"`, 200)
 		}

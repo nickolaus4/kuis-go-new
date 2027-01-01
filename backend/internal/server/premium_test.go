@@ -34,7 +34,7 @@ func TestPremium(t *testing.T) {
 	}
 
 	// Attempt yang dimulai sebelum bab dikunci.
-	old := a.start("MIXED", 10, false)
+	old := a.start("MIXED", 10)
 	a.exec(`UPDATE subchapters SET is_premium = TRUE WHERE id = $1`, sub)
 	locked()
 	var grade int

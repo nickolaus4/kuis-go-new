@@ -19,7 +19,7 @@ RETURNING id;
 INSERT INTO attempt_answers (attempt_id, question_id, position) VALUES ($1, $2, $3);
 
 -- name: GetAttemptForUser :one
-SELECT sqlc.embed(a), s.title AS subchapter_title, s.chapter_id, c.title AS chapter_title, c.grade_id, s.youtube_video_id,
+SELECT sqlc.embed(a), s.title AS subchapter_title, s.chapter_id, c.title AS chapter_title, c.grade_id, s.youtube_video_id, s.reveal_answers,
        now()::timestamptz AS server_time
 FROM quiz_attempts a
 JOIN subchapters s ON s.id = a.subchapter_id
@@ -76,4 +76,29 @@ SELECT * FROM quiz_attempts
 WHERE user_id = $1 AND subchapter_id = $2 AND status = 'IN_PROGRESS'
   AND (expires_at IS NULL OR expires_at > now())
 ORDER BY started_at DESC
+LIMIT 1;
+
+
+-- name: LockPracticeSlot :exec
+-- Serialisasi mulai/submit latihan per (siswa, subbab) — ADR-019.
+SELECT pg_advisory_xact_lock(hashtextextended(sqlc.arg(user_id)::uuid::text || '/' || sqlc.arg(subchapter_id)::uuid::text, 0));
+
+-- name: PracticeState :one
+-- Kedaluwarsa = definisi yang sama dengan LockAttemptForUpdate (toleransi 10 detik).
+SELECT count(*) FILTER (WHERE status = 'SUBMITTED') AS submitted,
+       count(*) FILTER (WHERE status = 'IN_PROGRESS'
+         AND (expires_at IS NULL OR expires_at + interval '10 seconds' >= now())) AS open
+FROM quiz_attempts
+WHERE user_id = sqlc.arg(user_id) AND subchapter_id = sqlc.arg(subchapter_id);
+
+-- name: ListInProgressAttempts :many
+SELECT id, COALESCE(expires_at + interval '10 seconds' < now(), FALSE)::boolean AS expired
+FROM quiz_attempts
+WHERE user_id = sqlc.arg(user_id) AND subchapter_id = sqlc.arg(subchapter_id) AND status = 'IN_PROGRESS'
+ORDER BY started_at, id;
+
+-- name: GetLastSubmittedAttempt :one
+SELECT * FROM quiz_attempts
+WHERE user_id = $1 AND subchapter_id = $2 AND status = 'SUBMITTED'
+ORDER BY completed_at DESC, id
 LIMIT 1;

@@ -421,3 +421,10 @@ Host Windows tanpa `make`: perintah setara dijalankan lewat Docker Compose, kont
 **Lulus** - `gofmt`, `go vet`, golangci-lint (0 isu), `go test -p 1 ./...`, `-race` untuk `internal/server`, backfill 6-7-6, seed idempoten; frontend lint (1 warning lama), typecheck, Vitest 65.
 
 **Catatan** - DB dev belum dimigrasi (container masih kode lama). Frontend belum mengikuti kontrak baru sampai T-804..T-809, jadi E2E belum dijalankan. `make` tidak tersedia; perintah setara dijalankan langsung.
+## 2027-01-01 - T-802 - Aturan latihan per subbab (backend)
+
+**Perubahan** - waktu dari subbab, mode default MIXED, `timed` dihapus, aturan sekali-kerjakan (advisory lock), review tertutup, `can_start`/`last_attempt`/`can_retry`, skrip load test.
+
+**Lulus** - gofmt, go vet, golangci-lint (0 isu), `go test -p 1 ./...` termasuk `practice_rules_test.go`.
+
+**Catatan** - `PracticeState` dipecah (plus `ListInProgressAttempts`) sesuai catatan Lampiran B. `-race` belum diulang. Frontend belum mengikuti kontrak baru (T-804..T-809).

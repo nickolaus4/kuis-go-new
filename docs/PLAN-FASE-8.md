@@ -428,7 +428,7 @@ berubah** (aturan baru ada di T-802). Task ini besar. Kerjakan per bagian A–E,
 
 ---
 
-### [ ] T-802 · Backend · Aturan latihan per subbab
+### [x] T-802 · Backend · Aturan latihan per subbab
 
 **Dependensi:** T-801  ·  **Kebutuhan:** #2, #3, #7
 
@@ -471,37 +471,37 @@ beserta larangan mengulang diterapkan sesuai ADR-018 dan ADR-019.
 - `internal/httpx`: kode error baru (§3.4). Perbarui `docs/api.md` dan PLAN §4.4.
 
 **Ekspektasi hasil saat testing** (test integrasi `internal/server/practice_rules_test.go`):
-- [ ] Subbab `time = 0` → attempt `time_limit_seconds = null`, `expires_at = null`. Subbab `time = 15` →
+- [x] Subbab `time = 0` → attempt `time_limit_seconds = null`, `expires_at = null`. Subbab `time = 15` →
       `time_limit_seconds = 900`, dan `expires_at − started_at` = 900 detik.
-- [ ] Mengubah waktu subbab setelah attempt dimulai → `expires_at` attempt berjalan tidak berubah.
-- [ ] Body `{subchapter_id}` saja → `difficulty_mode = MIXED` dan 6 soal seed urut `EASY, EASY, MEDIUM, MEDIUM,
+- [x] Mengubah waktu subbab setelah attempt dimulai → `expires_at` attempt berjalan tidak berubah.
+- [x] Body `{subchapter_id}` saja → `difficulty_mode = MIXED` dan 6 soal seed urut `EASY, EASY, MEDIUM, MEDIUM,
       HOTS, HOTS`. Body dengan `timed` → `400`.
-- [ ] Mode tampil (`TRUE`), siswa:
+- [x] Mode tampil (`TRUE`), siswa:
   - Mulai → `201`. Mulai lagi sebelum submit → `409 ATTEMPT_IN_PROGRESS`. Submit → mulai lagi →
     `409 RETRY_NOT_ALLOWED`.
   - ADMIN boleh memulai berulang kali.
   - 5 goroutine memulai bersamaan pada subbab yang belum pernah dikerjakan → tepat 1 × `201` dan 4 × `409`, serta
     `count(quiz_attempts) = 1`.
-- [ ] Mode tampil: attempt bertimer dengan `expires_at` diubah ke masa lalu (via SQL), lalu mulai lagi →
+- [x] Mode tampil: attempt bertimer dengan `expires_at` diubah ke masa lalu (via SQL), lalu mulai lagi →
       `409 RETRY_NOT_ALLOWED`, attempt lama berstatus `SUBMITTED`, dan progres `attempts_count = 1`.
-- [ ] Mode tampil: dua attempt `IN_PROGRESS` dibuat via SQL (data lama), lalu submit satu → keduanya `SUBMITTED` dan
+- [x] Mode tampil: dua attempt `IN_PROGRESS` dibuat via SQL (data lama), lalu submit satu → keduanya `SUBMITTED` dan
       `attempts_count` bertambah 2.
-- [ ] Mode sembunyi (`FALSE`):
+- [x] Mode sembunyi (`FALSE`):
   - 3 attempt berturut-turut → semua `201`.
   - Review → `answers_revealed:false`, `items:[]`, dan body mentah tidak memuat substring `is_correct`,
     `explanation`, atau `question_md`.
   - Skenario jawab 2 benar, 1 salah, 1 kosong dari 4 soal → `correct 2`, `wrong 1`, `unanswered 1`.
-- [ ] Ganti pengaturan:
+- [x] Ganti pengaturan:
   - Sembunyi → tampil: review attempt lama berubah menjadi `answers_revealed:true` dengan `items` terisi, dan mulai
     baru → `409 RETRY_NOT_ALLOWED`.
   - Tampil → sembunyi: review menjadi tertutup dan mulai baru → `201`.
-- [ ] `/subchapters/{id}`: `can_start` dan `last_attempt` benar untuk keempat kombinasi (tampil/sembunyi ×
+- [x] `/subchapters/{id}`: `can_start` dan `last_attempt` benar untuk keempat kombinasi (tampil/sembunyi ×
       sudah/belum dikerjakan).
-- [ ] `/me/progress`: `can_retry` dan `last_attempt_id` benar.
-- [ ] `TestSecurityRegression` diperluas: pemindaian semua GET siswa (termasuk `/subchapters/{id}`,
+- [x] `/me/progress`: `can_retry` dan `last_attempt_id` benar.
+- [x] `TestSecurityRegression` diperluas: pemindaian semua GET siswa (termasuk `/subchapters/{id}`,
       `/chapters/{id}`, dan review mode sembunyi) tidak memuat `is_correct`/`explanation`. IDOR `/subchapters/{id}`
       tidak relevan (konten publik untuk user login), tetapi `/attempts/*` milik orang lain tetap `404`.
-- [ ] `make check` hijau.
+- [x] `make check` hijau.
 
 **Artefak:** `backend/internal/practice/{start,submit,review,progress,attempts}.go`, `practice_rules_test.go`,
 `backend/queries/practice.sql`, `backend/internal/httpx/errors.go`, `docs/api.md`, PLAN §4.4 & §4.6

@@ -174,6 +174,8 @@ Development: browser → Next.js :3000 → (rewrites /api/v1/*) → Go :8080
 | `NOT_ADMIN` | 403 | Login di portal admin dengan akun non-admin |
 | `ACCOUNT_DISABLED` | 403 | Akun dinonaktifkan |
 | `PREMIUM_REQUIRED` | 403 | Bab premium, siswa belum punya akses premium (Fase 6) |
+| `RETRY_NOT_ALLOWED` | 409 | Latihan subbab hanya sekali (Fase 8) |
+| `ATTEMPT_IN_PROGRESS` | 409 | Masih ada attempt berjalan (Fase 8) |
 | `NOT_FOUND` | 404 | Resource tidak ada / bukan milik pengguna |
 | `METHOD_NOT_ALLOWED` | 405 | |
 | `EMAIL_TAKEN` | 409 | Email sudah terdaftar |
@@ -208,7 +210,7 @@ Development: browser → Next.js :3000 → (rewrites /api/v1/*) → Go :8080
 | Visibilitas siswa | Hanya bab/soal `is_published = true` dan `archived_at IS NULL` |
 | Hapus konten | Selalu **arsip** (*soft delete*), bisa dipulihkan sebagai draf |
 | Sesi latihan | 5–20 soal (default 10). Mode `EASY`/`MEDIUM`/`HOTS`/`MIXED`. Mode `MIXED` ("Bertahap") mengurutkan soal Mudah → Sedang → HOTS, acak di dalam tiap tingkat. Jika soal tersedia lebih sedikit dari yang diminta, pakai semua yang ada. |
-| Timer | Opsional, **90 detik × jumlah soal**, toleransi simpan 10 detik setelah `expires_at`. Saat waktu habis, klien mengumpulkan otomatis. |
+| Timer | Total waktu per subbab (`practice_time_limit_minutes`, 0 = tanpa waktu; ADR-018), toleransi simpan 10 detik setelah `expires_at`. Saat waktu habis, klien mengumpulkan otomatis. |
 | Jawaban | Disimpan otomatis per soal (autosave). Kunci jawaban **hanya** dievaluasi di server dan tidak pernah dikirim sebelum latihan dikumpulkan. |
 | Skor | `score = round(benar × 100 / total)` (pembulatan setengah ke atas). Soal tak dijawab dihitung salah. Contoh: 7/10 → 70, 2/3 → 67, 1/3 → 33. |
 | Submit | Idempoten: submit kedua mengembalikan hasil yang sama, progres tidak dihitung ganda. |

@@ -18,8 +18,8 @@ var loadSQL = []string{
 	 FROM generate_series(1, 500) n`,
 	`INSERT INTO chapters (grade_id, title, sort_order, is_published)
 	 SELECT 7 + n % 3, 'Bab Load ' || n, 1000 + n, TRUE FROM generate_series(1, 50) n`,
-	`INSERT INTO subchapters (chapter_id, title, sort_order, summary_md, is_published)
-	 SELECT id, title, 1, 'Ringkasan $x^2$', TRUE FROM chapters WHERE title LIKE 'Bab Load %'`,
+	`INSERT INTO subchapters (chapter_id, title, sort_order, summary_md, is_published, reveal_answers)
+	 SELECT id, title, 1, 'Ringkasan $x^2$', TRUE, FALSE FROM chapters WHERE title LIKE 'Bab Load %'`,
 	`INSERT INTO questions (subchapter_id, difficulty, question_md, explanation_md, sort_order, is_published)
 	 SELECT c.id, (ARRAY['EASY','MEDIUM','HOTS'])[1 + n % 3], 'Soal load ' || n, 'Pembahasan', n, TRUE
 	 FROM subchapters c CROSS JOIN generate_series(1, 100) n WHERE c.title LIKE 'Bab Load %'`,

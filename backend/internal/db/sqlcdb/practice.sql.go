@@ -119,7 +119,7 @@ func (q *Queries) GetActiveAttempt(ctx context.Context, arg GetActiveAttemptPara
 }
 
 const getAttemptForUser = `-- name: GetAttemptForUser :one
-SELECT a.id, a.user_id, a.subchapter_id, a.difficulty_mode, a.status, a.total_questions, a.correct_count, a.score, a.time_limit_seconds, a.started_at, a.expires_at, a.completed_at, s.title AS subchapter_title, s.chapter_id, c.title AS chapter_title, c.grade_id, s.youtube_video_id,
+SELECT a.id, a.user_id, a.subchapter_id, a.difficulty_mode, a.status, a.total_questions, a.correct_count, a.score, a.time_limit_seconds, a.started_at, a.expires_at, a.completed_at, s.title AS subchapter_title, s.chapter_id, c.title AS chapter_title, c.grade_id, s.youtube_video_id, s.reveal_answers,
        now()::timestamptz AS server_time
 FROM quiz_attempts a
 JOIN subchapters s ON s.id = a.subchapter_id
@@ -139,6 +139,7 @@ type GetAttemptForUserRow struct {
 	ChapterTitle    string
 	GradeID         int16
 	YoutubeVideoID  *string
+	RevealAnswers   bool
 	ServerTime      time.Time
 }
 
@@ -163,7 +164,40 @@ func (q *Queries) GetAttemptForUser(ctx context.Context, arg GetAttemptForUserPa
 		&i.ChapterTitle,
 		&i.GradeID,
 		&i.YoutubeVideoID,
+		&i.RevealAnswers,
 		&i.ServerTime,
+	)
+	return i, err
+}
+
+const getLastSubmittedAttempt = `-- name: GetLastSubmittedAttempt :one
+SELECT id, user_id, subchapter_id, difficulty_mode, status, total_questions, correct_count, score, time_limit_seconds, started_at, expires_at, completed_at FROM quiz_attempts
+WHERE user_id = $1 AND subchapter_id = $2 AND status = 'SUBMITTED'
+ORDER BY completed_at DESC, id
+LIMIT 1
+`
+
+type GetLastSubmittedAttemptParams struct {
+	UserID       uuid.UUID
+	SubchapterID uuid.UUID
+}
+
+func (q *Queries) GetLastSubmittedAttempt(ctx context.Context, arg GetLastSubmittedAttemptParams) (QuizAttempt, error) {
+	row := q.db.QueryRow(ctx, getLastSubmittedAttempt, arg.UserID, arg.SubchapterID)
+	var i QuizAttempt
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SubchapterID,
+		&i.DifficultyMode,
+		&i.Status,
+		&i.TotalQuestions,
+		&i.CorrectCount,
+		&i.Score,
+		&i.TimeLimitSeconds,
+		&i.StartedAt,
+		&i.ExpiresAt,
+		&i.CompletedAt,
 	)
 	return i, err
 }
@@ -280,6 +314,43 @@ func (q *Queries) ListAttemptOptions(ctx context.Context, attemptID uuid.UUID) (
 	return items, nil
 }
 
+const listInProgressAttempts = `-- name: ListInProgressAttempts :many
+SELECT id, COALESCE(expires_at + interval '10 seconds' < now(), FALSE)::boolean AS expired
+FROM quiz_attempts
+WHERE user_id = $1 AND subchapter_id = $2 AND status = 'IN_PROGRESS'
+ORDER BY started_at, id
+`
+
+type ListInProgressAttemptsParams struct {
+	UserID       uuid.UUID
+	SubchapterID uuid.UUID
+}
+
+type ListInProgressAttemptsRow struct {
+	ID      uuid.UUID
+	Expired bool
+}
+
+func (q *Queries) ListInProgressAttempts(ctx context.Context, arg ListInProgressAttemptsParams) ([]ListInProgressAttemptsRow, error) {
+	rows, err := q.db.Query(ctx, listInProgressAttempts, arg.UserID, arg.SubchapterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListInProgressAttemptsRow{}
+	for rows.Next() {
+		var i ListInProgressAttemptsRow
+		if err := rows.Scan(&i.ID, &i.Expired); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockAttemptForUpdate = `-- name: LockAttemptForUpdate :one
 SELECT a.id, a.user_id, a.subchapter_id, a.difficulty_mode, a.status, a.total_questions, a.correct_count, a.score, a.time_limit_seconds, a.started_at, a.expires_at, a.completed_at, COALESCE(now() > a.expires_at + interval '10 seconds', FALSE)::boolean AS expired
 FROM quiz_attempts a
@@ -317,6 +388,21 @@ func (q *Queries) LockAttemptForUpdate(ctx context.Context, arg LockAttemptForUp
 		&i.Expired,
 	)
 	return i, err
+}
+
+const lockPracticeSlot = `-- name: LockPracticeSlot :exec
+SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text || '/' || $2::uuid::text, 0))
+`
+
+type LockPracticeSlotParams struct {
+	UserID       uuid.UUID
+	SubchapterID uuid.UUID
+}
+
+// Serialisasi mulai/submit latihan per (siswa, subbab) — ADR-019.
+func (q *Queries) LockPracticeSlot(ctx context.Context, arg LockPracticeSlotParams) error {
+	_, err := q.db.Exec(ctx, lockPracticeSlot, arg.UserID, arg.SubchapterID)
+	return err
 }
 
 const optionBelongsToQuestion = `-- name: OptionBelongsToQuestion :one
@@ -371,6 +457,32 @@ func (q *Queries) PickQuestions(ctx context.Context, arg PickQuestionsParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const practiceState = `-- name: PracticeState :one
+SELECT count(*) FILTER (WHERE status = 'SUBMITTED') AS submitted,
+       count(*) FILTER (WHERE status = 'IN_PROGRESS'
+         AND (expires_at IS NULL OR expires_at + interval '10 seconds' >= now())) AS open
+FROM quiz_attempts
+WHERE user_id = $1 AND subchapter_id = $2
+`
+
+type PracticeStateParams struct {
+	UserID       uuid.UUID
+	SubchapterID uuid.UUID
+}
+
+type PracticeStateRow struct {
+	Submitted int64
+	Open      int64
+}
+
+// Kedaluwarsa = definisi yang sama dengan LockAttemptForUpdate (toleransi 10 detik).
+func (q *Queries) PracticeState(ctx context.Context, arg PracticeStateParams) (PracticeStateRow, error) {
+	row := q.db.QueryRow(ctx, practiceState, arg.UserID, arg.SubchapterID)
+	var i PracticeStateRow
+	err := row.Scan(&i.Submitted, &i.Open)
+	return i, err
 }
 
 const saveAnswer = `-- name: SaveAnswer :execrows
