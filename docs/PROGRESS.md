@@ -325,3 +325,7 @@ Pemutaran video diuji manual oleh pemilik: lulus. T-302 dicentang (menutup ADR-0
 - Header keamanan produksi lengkap (`curl -I`).
 
 **Belum diverifikasi** - pemutaran video YouTube asli di bawah CSP; EXPLAIN tidak diulang (lihat ADR-012); `database/upgrade/000005_ke_000006.sql` belum pernah dijalankan. T-701 belum dicentang.
+
+## Catatan 2027-01-01: Docker
+- Profil `app` awalnya gagal build (test frontend mengimpor `testdata/` di luar context); diperbaiki lewat `frontend/.dockerignore`.
+- `up --build --wait`, `/readyz`, `/masuk` (200), `down` lalu `up`: lulus, data admin tetap ada. `make check` tidak dijalankan (`make` tidak tersedia).

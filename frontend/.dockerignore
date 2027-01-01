@@ -7,5 +7,7 @@ test-results
 .env
 .env.*
 *.log
+**/*.test.ts
+**/*.test.tsx
 Dockerfile
 .dockerignore
